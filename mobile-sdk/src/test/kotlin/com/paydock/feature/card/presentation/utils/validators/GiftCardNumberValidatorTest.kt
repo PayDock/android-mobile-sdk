@@ -33,6 +33,14 @@ internal class GiftCardNumberValidatorTest {
     }
 
     @Test
+    fun testIsValidNumber_LengthBoundaries() {
+        assertFalse(GiftCardNumberValidator.isCardNumberValid("1".repeat(12)))
+        assertTrue(GiftCardNumberValidator.isCardNumberValid("1".repeat(13)))
+        assertTrue(GiftCardNumberValidator.isCardNumberValid("1".repeat(25)))
+        assertFalse(GiftCardNumberValidator.isCardNumberValid("1".repeat(26)))
+    }
+
+    @Test
     fun testIsValidNumberFormatValid_FailMinLength() {
         assertFalse(GiftCardNumberValidator.isCardNumberValid("411112222"))
     }

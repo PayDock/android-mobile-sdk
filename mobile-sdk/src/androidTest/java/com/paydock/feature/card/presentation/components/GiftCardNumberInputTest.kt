@@ -48,7 +48,7 @@ internal class GiftCardNumberInputTest : BaseUITest() {
 
     @Test
     fun testInvalidCardNumber_AnnouncesError() {
-        // Too short for a gift card (min 14 digits) surfaced via forceShowErrors -> error announced.
+        // Too short for a gift card (min 13 digits) surfaced via forceShowErrors -> error announced.
         setField(number = "1234", forceShowErrors = true)
 
         composeTestRule.onNodeWithTag("sdkInput")

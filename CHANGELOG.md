@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Card and gift card tokens send the right `type` to `POST /v1/payment_sources/tokens`: `card` for `CardDetailsWidget`
+  and `gift_card` for `GiftCardWidget`. Before, `type` held an internal class name and gift cards sent `gift_card` in a
+  `card_type` field, so Paydock didn't apply its gift card checks.
+- `GiftCardWidget` accepts gift card numbers of 13 to 25 digits. Before, 13-digit numbers were rejected.
+
 ## [5.8.0] - 2026-11-24
 
 ### Added

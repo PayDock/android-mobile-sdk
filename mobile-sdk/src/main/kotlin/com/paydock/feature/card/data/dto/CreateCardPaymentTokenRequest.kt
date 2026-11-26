@@ -6,15 +6,15 @@ import kotlinx.serialization.Serializable
 /**
  * Represents a sealed class for creating payment token requests.
  *
- * This class serves as the base for various types of payment token requests such as tokenizing cards (credit, gift, bank)
- * and PayPal vault tokenization. Each subclass provides the specific data necessary to create a payment token.
+ * The base for the card and gift card requests to `POST /v1/payment_sources/tokens`. Each subclass is sent with `type`
+ * set to its serial name (`card`, `gift_card`), which the API reads to decide which checks apply.
  */
 @Serializable
 internal sealed class CreateCardPaymentTokenRequest {
 
     /**
      * Represents a request for tokenizing card details. This is a sealed class with multiple subclasses
-     * for different types of card tokenization requests, including credit cards, gift cards, and bank cards.
+     * for card and gift card tokenization requests.
      */
     @Serializable
     internal sealed class TokeniseCardRequest : CreateCardPaymentTokenRequest() {
@@ -33,8 +33,11 @@ internal sealed class CreateCardPaymentTokenRequest {
          * This value is derived from the save card toggle state in the widget UI.
          * It is `true` when the save card toggle is enabled, `false` when disabled.
          * @property gatewayId The unique identifier for the payment gateway handling the request.
+         *
+         * Sent with `type` = `card`, the class's serial name.
          */
         @Serializable
+        @SerialName("card")
         data class CreditCard(
             @SerialName("card_ccv") val cvv: String,
             @SerialName("card_name") val cardholderName: String?,
@@ -49,7 +52,8 @@ internal sealed class CreateCardPaymentTokenRequest {
         /**
          * Represents a tokenization request for a gift card.
          *
-         * @property type The type of card, defaulting to "gift_card".
+         * Sent with `type` = `gift_card`, the class's serial name.
+         *
          * @property firstName The first name of the cardholder (optional).
          * @property lastName The last name of the cardholder (optional).
          * @property email The email address associated with the gift card (optional).
@@ -62,8 +66,8 @@ internal sealed class CreateCardPaymentTokenRequest {
          * @property cardProcessingNetwork The processing network for the card, defaulting to "vii_giftcard".
          */
         @Serializable
+        @SerialName("gift_card")
         data class GiftCard(
-            @SerialName("card_type") val type: String = "gift_card",
             @SerialName("first_name") val firstName: String? = null,
             @SerialName("last_name") val lastName: String? = null,
             val email: String? = null,
@@ -75,24 +79,5 @@ internal sealed class CreateCardPaymentTokenRequest {
             @SerialName("card_scheme") val cardScheme: String = "vii_giftcard",
             @SerialName("card_processing_network") val cardProcessingNetwork: String = "vii_giftcard"
         ) : TokeniseCardRequest()
-
-        /**
-         * Represents a tokenization request for a bank card.
-         *
-         * @property type The type of bank card.
-         * @property accountName The name of the bank account holder.
-         * @property accountNumber The number of the bank account.
-         * @property accountRouting The routing number for the bank account.
-         * @property gatewayId The unique identifier for the payment gateway handling the request.
-         */
-        @Serializable
-        data class BankCard(
-            val type: String,
-            @SerialName("account_name") val accountName: String,
-            @SerialName("account_number") val accountNumber: String,
-            @SerialName("account_routing") val accountRouting: String,
-            @SerialName("gateway_id") val gatewayId: String
-        ) : TokeniseCardRequest()
-
     }
 }
