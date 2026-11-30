@@ -43,10 +43,6 @@ val ErrorModel?.displayableMessage: String
                 exception.message
                     ?: MobileSDKConstants.PayPalVaultConfig.Errors.DATA_COLLECTOR_ERROR
 
-            is ErrorModel.ColesPayError ->
-                exception.message
-                    ?: MobileSDKConstants.ColesPayConfig.Errors.COLES_PAY_ERROR
-
             is ErrorModel.ClickToPayError ->
                 exception.message
                     ?: MobileSDKConstants.ClickToPayConfig.Errors.CLICK_TO_PAY_ERROR

@@ -39,10 +39,6 @@ fun WidgetType.mapWidgetTypeToConfigComponents(): List<ConfigComponent> {
             ConfigComponent.SHIPPING_REQUIRED
         )
 
-        WidgetType.COLES_PAY -> listOf(
-            ConfigComponent.CLIENT_ID
-        )
-
         WidgetType.CLICK_TO_PAY -> listOf(
             ConfigComponent.SERVICE_ID,
             ConfigComponent.ACCESS_TOKEN,

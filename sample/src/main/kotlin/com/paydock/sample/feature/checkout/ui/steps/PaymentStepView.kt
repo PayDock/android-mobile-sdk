@@ -76,7 +76,6 @@ import com.paydock.sample.feature.checkout.presentation.EnhancedCheckoutViewMode
 import com.paydock.sample.feature.checkout.ui.components.AfterpayContent
 import com.paydock.sample.feature.checkout.ui.components.CardContent
 import com.paydock.sample.feature.checkout.ui.components.ClickToPayComponent
-import com.paydock.sample.feature.checkout.ui.components.ColesPayContent
 import com.paydock.sample.feature.checkout.ui.components.GooglePayContent
 import com.paydock.sample.feature.checkout.ui.components.PayPalContent
 import com.paydock.sample.feature.checkout.ui.components.ZipContent
@@ -153,7 +152,6 @@ fun PaymentStepView(
                                         "ic_paypal" -> R.drawable.ic_paypal
                                         "ic_afterpay" -> R.drawable.ic_afterpay
                                         "ic_src" -> R.drawable.ic_src
-                                        "ic_coles_pay" -> R.drawable.ic_coles_pay
                                         "ic_zip_widget" -> R.drawable.ic_zip_widget
                                         else -> R.drawable.ic_card_filled
                                     }
@@ -687,7 +685,6 @@ private fun PaymentMethodRow(
                 "ic_paypal" -> R.drawable.ic_paypal
                 "ic_afterpay" -> R.drawable.ic_afterpay
                 "ic_src" -> R.drawable.ic_src
-                "ic_coles_pay" -> R.drawable.ic_coles_pay
                 "ic_zip_widget" -> R.drawable.ic_zip_widget
                 else -> R.drawable.ic_card_filled
             }
@@ -840,33 +837,6 @@ fun PaymentWidgetView(
                         PaymentMethod.CLICK_TO_PAY -> {
                             ClickToPayComponent(
                                 resultHandler = { result -> viewModel.handleClickToPayResult(result) }
-                            )
-                        }
-
-                        PaymentMethod.COLES_PAY -> {
-                            ColesPayContent(
-                                modifier = Modifier.fillMaxWidth(),
-                                tokenHandler = walletViewModel.getWalletTokenResultCallback(
-                                    walletType = WalletType.COLES_PAY,
-                                    customerData = customerData,
-                                    useGlobalConfig = false // Checkout uses BuildConfig defaults
-                                ),
-                                loadingDelegate = object : WidgetLoadingDelegate {
-                                    override fun widgetLoadingDidStart() {
-                                        viewModel.setIsLoading(true)
-                                    }
-
-                                    override fun widgetLoadingDidFinish() {
-                                        viewModel.setIsLoading(false)
-                                    }
-                                },
-                                resultHandler = { result ->
-                                    result.onSuccess { token ->
-                                        viewModel.setThePaymentToken(token)
-                                        viewModel.placeOrder()
-                                    }
-                                    result.onFailure { _ -> viewModel.routeToFailure() }
-                                }
                             )
                         }
 

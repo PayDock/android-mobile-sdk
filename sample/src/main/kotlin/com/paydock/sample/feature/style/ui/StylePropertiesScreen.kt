@@ -792,19 +792,6 @@ fun getAppearanceForWidgetComponent(
             }
         }
 
-        WidgetType.COLES_PAY -> {
-            val colesPayAppearance by stylingViewModel.colesPayWidgetAppearance.collectAsState()
-            remember(colesPayAppearance, styleItemName) {
-                derivedStateOf {
-                    when (styleItemName) {
-                        StyleAppearanceComponent.LOADER -> colesPayAppearance?.loader
-                        StyleAppearanceComponent.IMAGE_BUTTON -> colesPayAppearance?.imageButton
-                        else -> null
-                    }
-                }
-            }
-        }
-
         WidgetType.GOOGLE_PAY -> {
             val googlePayAppearance by stylingViewModel.googlePayWidgetAppearance.collectAsState()
             remember(googlePayAppearance, styleItemName) {

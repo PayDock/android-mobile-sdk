@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Removed
+- **Breaking:** the Coles Pay widget and its public types are removed: `ColesPayWidget`, `ColesPayWidgetConfig`,
+  `ColesPayWidgetAppearance`, `ColesPayWidgetAppearanceDefaults`, `ColesPayEventNames`, `ColesPayException` and its
+  subclasses, `ErrorModel.ColesPayError` and `WalletType.COLES_PAY`, along with the Coles Pay drawables and string
+  resources. If you handle `ErrorModel`, `WalletType` or `SdkException` with an exhaustive `when`, drop its Coles Pay
+  branch.
+
 ### Fixed
 - Card and gift card tokens send the right `type` to `POST /v1/payment_sources/tokens`: `card` for `CardDetailsWidget`
   and `gift_card` for `GiftCardWidget`. Before, `type` held an internal class name and gift cards sent `gift_card` in a

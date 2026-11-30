@@ -8,14 +8,13 @@ import com.paydock.sample.R
 import com.paydock.sample.designsystems.components.list.DisplayableListItem
 
 enum class WidgetType : DisplayableListItem {
-    ADDRESS_DETAILS, AFTER_PAY, CARD_DETAILS, COLES_PAY, GOOGLE_PAY, GIFT_CARD, MPGS_3DS, CLICK_TO_PAY, PAY_PAL, PAY_PAL_VAULT, STANDALONE_3DS, ZIP;
+    ADDRESS_DETAILS, AFTER_PAY, CARD_DETAILS, GOOGLE_PAY, GIFT_CARD, MPGS_3DS, CLICK_TO_PAY, PAY_PAL, PAY_PAL_VAULT, STANDALONE_3DS, ZIP;
 
     override fun displayIcon(): Int? = when (this) {
         ADDRESS_DETAILS -> R.drawable.ic_address_widget
         AFTER_PAY -> R.drawable.ic_afterpay_widget
         CLICK_TO_PAY -> R.drawable.ic_click_to_pay_widget
         CARD_DETAILS -> R.drawable.ic_card_widget
-        COLES_PAY -> R.drawable.ic_coles_pay_widget
         GIFT_CARD -> R.drawable.ic_gift_card_widget
         GOOGLE_PAY -> R.drawable.ic_google_widget
         MPGS_3DS -> R.drawable.ic_integrated_3ds_widget
@@ -30,7 +29,6 @@ enum class WidgetType : DisplayableListItem {
         AFTER_PAY -> "Afterpay"
         CLICK_TO_PAY -> "Click to Pay"
         CARD_DETAILS -> "Card Details"
-        COLES_PAY -> "Coles Pay"
         GIFT_CARD -> "Gift Card"
         GOOGLE_PAY -> "Google Pay"
         MPGS_3DS -> "MPGS 3DS"
@@ -45,7 +43,6 @@ enum class WidgetType : DisplayableListItem {
         AFTER_PAY -> "Standalone Afterpay button"
         CLICK_TO_PAY -> "ClickToPay flow"
         CARD_DETAILS -> "Tokensise card details"
-        COLES_PAY -> "Standalone Coles Pay button"
         GIFT_CARD -> "Tokensise card details"
         GOOGLE_PAY -> "Standalone Google Pay button"
         MPGS_3DS -> "MPGS Integrated 3DS widget"

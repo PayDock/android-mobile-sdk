@@ -167,7 +167,7 @@ object ImageButtonDefaults {
 internal fun PreviewSdkImageButton() {
     SdkImageButton(
         // Use an SVG drawable resource for the preview
-        painter = painterResource(id = R.drawable.pay_with_coles_pay_button),
-        contentDescription = "Pay with Coles Pay"
+        painter = painterResource(id = R.drawable.ic_paypal_button),
+        contentDescription = "PayPal"
     ) {}
 }

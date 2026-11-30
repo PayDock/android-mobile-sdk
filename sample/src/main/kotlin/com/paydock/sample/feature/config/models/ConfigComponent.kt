@@ -34,9 +34,6 @@ enum class ConfigComponent(val hasSubComponents: Boolean = false) {
     REQUEST_SHIPPING,
     FUNDING_SOURCE,
 
-    // Coles Pay specific
-    CLIENT_ID,
-
     // Click to Pay specific
     SERVICE_ID,
     CLICK_TO_PAY_META(hasSubComponents = true),
@@ -181,7 +178,6 @@ enum class ConfigComponent(val hasSubComponents: Boolean = false) {
         STORE_PIN -> "Store PIN"
         REQUEST_SHIPPING -> "Request Shipping"
         FUNDING_SOURCE -> "Funding Source"
-        CLIENT_ID -> "Client ID"
         SERVICE_ID -> "Service ID"
         CLICK_TO_PAY_META -> "Meta"
         DISABLE_SUMMARY_SCREEN -> "Disable Summary Screen"

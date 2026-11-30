@@ -59,8 +59,6 @@ import com.paydock.feature.card.presentation.CardDetailsAppearanceDefaults
 import com.paydock.feature.card.presentation.CardDetailsWidgetAppearance
 import com.paydock.feature.card.presentation.GiftCardAppearanceDefaults
 import com.paydock.feature.card.presentation.GiftCardWidgetAppearance
-import com.paydock.feature.colespay.presentation.ColesPayWidgetAppearance
-import com.paydock.feature.colespay.presentation.ColesPayWidgetAppearanceDefaults
 import com.paydock.feature.googlepay.presentation.GooglePayAppearanceDefaults
 import com.paydock.feature.googlepay.presentation.GooglePayWidgetAppearance
 import com.paydock.feature.paypal.checkout.presentation.PayPalAppearanceDefaults
@@ -161,8 +159,6 @@ fun MainScreenView(
     val payPalVaultSdkDefaults: PayPalPaymentSourceWidgetAppearance =
         PayPalPaymentSourceAppearanceDefaults.appearance()
     val googlePaySdkDefaults: GooglePayWidgetAppearance = GooglePayAppearanceDefaults.appearance()
-    val colesPaySdkDefaults: ColesPayWidgetAppearance =
-        ColesPayWidgetAppearanceDefaults.appearance()
     val mpgs3dsSdkDefaults: MPGSThreeDSWidgetAppearance = MPGSThreeDSWidgetAppearanceDefaults.appearance()
     val standalone3DSSdkDefaults: StandaloneThreeDSWidgetAppearance =
         StandaloneThreeDSWidgetAppearanceDefaults.appearance()
@@ -198,7 +194,6 @@ fun MainScreenView(
         stylingViewModel.updateInitialAfterpayDefaults(afterpaySdkDefaults)
         stylingViewModel.updateInitialPayPalDefaults(payPalSdkDefaults)
         stylingViewModel.updateInitialGooglePayDefaults(googlePaySdkDefaults)
-        stylingViewModel.updateInitialColesPayDefaults(colesPaySdkDefaults)
         stylingViewModel.updateInitialMPGS3dsDefaults(mpgs3dsSdkDefaults)
         stylingViewModel.updateInitialStandalone3DSDefaults(standalone3DSSdkDefaults)
         stylingViewModel.updateInitialZipDefaults(zipSdkDefaults)
@@ -216,7 +211,6 @@ fun MainScreenView(
     val paypalWidgetAppearance by stylingViewModel.paypalWidgetAppearance.collectAsState()
     val paypalVaultWidgetAppearance by stylingViewModel.paypalVaultWidgetAppearance.collectAsState()
     val googlePayWidgetAppearance by stylingViewModel.googlePayWidgetAppearance.collectAsState()
-    val colesPayWidgetAppearance by stylingViewModel.colesPayWidgetAppearance.collectAsState()
     val mpgs3dsWidgetAppearance by stylingViewModel.mpgs3dsWidgetAppearance.collectAsState()
     val standalone3DSWidgetAppearance by stylingViewModel.standalone3DSWidgetAppearance.collectAsState()
     val zipWidgetAppearance by stylingViewModel.zipWidgetAppearance.collectAsState()
@@ -232,7 +226,6 @@ fun MainScreenView(
                     paypalWidgetAppearance != null &&
                     paypalVaultWidgetAppearance != null &&
                     googlePayWidgetAppearance != null &&
-                    colesPayWidgetAppearance != null &&
                     mpgs3dsWidgetAppearance != null &&
                     standalone3DSWidgetAppearance != null &&
                     zipWidgetAppearance != null

@@ -78,29 +78,6 @@ internal class GetWalletCallbackUseCaseTest : BaseKoinUnitTest() {
     }
 
     @Test
-    fun `test valid Coles Pay wallet callback request returns expected charge response`() = runTest {
-        // GIVEN
-        val validAccessToken = MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN
-        val request =
-            readResourceFile("wallet/valid_colespay_wallet_callback_request.json").convertToDataClass<WalletCallbackRequest>()
-        val response =
-            readResourceFile("wallet/success_colespay_wallet_callback_response.json").convertToDataClass<WalletCallbackResponse>()
-        val expectedResult = response.asEntity()
-        coEvery {
-            mockRepository.getWalletCallback(
-                validAccessToken,
-                request
-            )
-        } returns expectedResult
-        // WHEN
-        val actualResult = useCase(validAccessToken, request)
-        // THEN
-        assertTrue(actualResult.isSuccess)
-        assertEquals(expectedResult, actualResult.getOrNull())
-        coVerify(exactly = 1) { mockRepository.getWalletCallback(validAccessToken, request) }
-    }
-
-    @Test
     fun `test invalid wallet type request returns expected error resource`() = runTest {
         // GIVEN
         val validAccessToken = MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN

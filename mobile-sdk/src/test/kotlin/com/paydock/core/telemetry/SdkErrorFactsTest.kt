@@ -243,7 +243,7 @@ internal class SdkErrorFactsTest {
             .map { Class.forName(it) }
             .filter { base.isAssignableFrom(it) && !Modifier.isAbstract(it.modifiers) }
             .filter { type -> type.declaredFields.any { it.type == ApiErrorResponse::class.java } }
-        assertTrue("found only ${withBody.size} subclasses with an API error body", withBody.size >= 15)
+        assertTrue("found only ${withBody.size} subclasses with an API error body", withBody.size >= 14)
 
         val body = ApiErrorResponse(status = 418, summary = ErrorSummary(code = "reflected", message = "synthetic"))
         withBody.forEach { type ->

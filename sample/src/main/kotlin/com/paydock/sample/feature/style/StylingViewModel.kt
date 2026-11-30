@@ -2,7 +2,6 @@ package com.paydock.sample.feature.style
 
 import androidx.lifecycle.ViewModel
 import com.paydock.designsystems.components.button.ButtonAppearance
-import com.paydock.designsystems.components.button.ImageButtonAppearance
 import com.paydock.designsystems.components.card.CardAppearance
 import com.paydock.designsystems.components.icon.IconAppearance
 import com.paydock.designsystems.components.input.TextFieldAppearance
@@ -16,7 +15,6 @@ import com.paydock.feature.address.presentation.AddressDetailsWidgetAppearance
 import com.paydock.feature.afterpay.presentation.AfterpayWidgetAppearance
 import com.paydock.feature.card.presentation.CardDetailsWidgetAppearance
 import com.paydock.feature.card.presentation.GiftCardWidgetAppearance
-import com.paydock.feature.colespay.presentation.ColesPayWidgetAppearance
 import com.paydock.feature.googlepay.presentation.GooglePayWidgetAppearance
 import com.paydock.feature.paypal.checkout.presentation.PayPalWidgetAppearance
 import com.paydock.feature.paypal.vault.domain.model.integration.ButtonIcon
@@ -70,10 +68,6 @@ class StylingViewModel @Inject constructor() : ViewModel() {
         MutableStateFlow<PayPalPaymentSourceWidgetAppearance?>(null)
     val paypalVaultWidgetAppearance: StateFlow<PayPalPaymentSourceWidgetAppearance?> =
         _paypalVaultWidgetAppearance.asStateFlow()
-
-    private val _colesPayWidgetAppearance = MutableStateFlow<ColesPayWidgetAppearance?>(null)
-    val colesPayWidgetAppearance: StateFlow<ColesPayWidgetAppearance?> =
-        _colesPayWidgetAppearance.asStateFlow()
 
     private val _clickToPayWidgetAppearance = MutableStateFlow<ClickToPayWidgetAppearance?>(null)
     val clickToPayWidgetAppearance: StateFlow<ClickToPayWidgetAppearance?> =
@@ -192,10 +186,6 @@ class StylingViewModel @Inject constructor() : ViewModel() {
 
     fun updateInitialGooglePayDefaults(updatedDefaults: GooglePayWidgetAppearance) {
         _googlePayWidgetAppearance.update { updatedDefaults }
-    }
-
-    fun updateInitialColesPayDefaults(updatedDefaults: ColesPayWidgetAppearance) {
-        _colesPayWidgetAppearance.update { updatedDefaults }
     }
 
     fun updateInitialClickToPayDefaults(updatedDefaults: ClickToPayWidgetAppearance) {
@@ -938,17 +928,6 @@ class StylingViewModel @Inject constructor() : ViewModel() {
                         else -> current
                     }
                     _afterpayWidgetAppearance.value = updatedAppearance
-                }
-            }
-
-            WidgetType.COLES_PAY -> {
-                _colesPayWidgetAppearance.value?.let { current ->
-                    val updatedAppearance = when (component) {
-                        StyleAppearanceComponent.IMAGE_BUTTON -> current.copy(imageButton = newComponentAppearance as ImageButtonAppearance)
-                        StyleAppearanceComponent.LOADER -> current.copy(loader = newComponentAppearance as LoaderAppearance)
-                        else -> current
-                    }
-                    _colesPayWidgetAppearance.value = updatedAppearance
                 }
             }
 

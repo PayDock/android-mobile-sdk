@@ -15,10 +15,5 @@ enum class WalletType(val type: String) {
     /**
      * Afterpay wallet type.
      */
-    AFTER_PAY("afterpay"),
-
-    /**
-     * Coles Pay wallet type.
-     */
-    COLES_PAY("flypay_v2")
+    AFTER_PAY("afterpay")
 }

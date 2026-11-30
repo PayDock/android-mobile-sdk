@@ -68,10 +68,6 @@ fun HorizontalTabButtonCarousel(
                         onTabSelected(tab)
                     }
 
-                    WidgetType.COLES_PAY -> ColesPayTabButton(isSelected = tab == selectedTab) {
-                        onTabSelected(tab)
-                    }
-
                     WidgetType.AFTER_PAY -> AfterpayTabButton(isSelected = tab == selectedTab) {
                         onTabSelected(tab)
                     }
@@ -91,7 +87,6 @@ private fun HorizontalTabButtonCarouselPreview() {
             WidgetType.CARD_DETAILS,
             WidgetType.GOOGLE_PAY,
             WidgetType.PAY_PAL,
-            WidgetType.COLES_PAY,
             WidgetType.AFTER_PAY,
             WidgetType.CLICK_TO_PAY,
         )

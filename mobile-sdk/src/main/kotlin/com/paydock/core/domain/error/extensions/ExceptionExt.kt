@@ -3,7 +3,6 @@ package com.paydock.core.domain.error.extensions
 import com.paydock.core.MobileSDKConstants
 import com.paydock.core.domain.error.exceptions.AfterpayException
 import com.paydock.core.domain.error.exceptions.CardDetailsException
-import com.paydock.core.domain.error.exceptions.ColesPayException
 import com.paydock.core.domain.error.exceptions.GenericException
 import com.paydock.core.domain.error.exceptions.GiftCardException
 import com.paydock.core.domain.error.exceptions.GooglePayException
@@ -39,7 +38,6 @@ import kotlin.reflect.KClass
  * - **[CardDetailsException]**: Delegates mapping to `mapCardDetailsApiException`.
  * - **[GiftCardException]**: Delegates mapping to `mapGiftCardDetailsApiException`.
  * - **[AfterpayException]**: Delegates mapping to `mapAfterpayApiException`.
- * - **[ColesPayException]**: Delegates mapping to `mapColesPayApiException`.
  * - **[GooglePayException]**: Delegates mapping to `mapGooglePayApiException`.
  * - **[PayPalException]**: Delegates mapping to `mapPayPalApiException`.
  * - **[PayPalVaultException]**: Delegates mapping to `mapPayPalVaultException`.
@@ -71,9 +69,6 @@ internal fun Throwable.mapApiException(exceptionClass: KClass<out SdkException>)
 
         AfterpayException::class.java.isAssignableFrom(exceptionClass.java) ->
             this.mapAfterpayApiException(exceptionClass.castAs<KClass<AfterpayException>>())
-
-        ColesPayException::class.java.isAssignableFrom(exceptionClass.java) ->
-            this.mapColesPayApiException(exceptionClass.castAs<KClass<ColesPayException>>())
 
         GooglePayException::class.java.isAssignableFrom(exceptionClass.java) ->
             this.mapGooglePayApiException(exceptionClass.castAs<KClass<GooglePayException>>())
@@ -190,56 +185,6 @@ internal fun Throwable.mapPayPalVaultApiException(
 
         else -> PayPalVaultException.UnknownException(
             displayableMessage = this.message ?: MobileSDKConstants.General.Errors.DEFAULT_ERROR
-        )
-    }
-
-/**
- * Maps a generic `Throwable` to a specific type of `ColesPayException` based on the provided reified exception type.
- *
- * This function handles known `ApiException` and `UnknownApiException` types, converting them into
- * corresponding `ColesPayException` subclasses. For other exceptions, a default `ColesPayException.UnknownException`
- * is returned.
- *
- * @param exceptionClass The target type of `ColesPayException` to map the throwable to.
- * @receiver The throwable to map.
- * @return A `ColesPayException` instance that represents the mapped exception.
- *
- * ## Behavior:
- * - **`ApiException` Handling**:
- *   - Maps to `ColesPayException.FetchingUrlException` if `E` is `ColesPayException.FetchingUrlException`.
- *   - Defaults to `ColesPayException.UnknownException` for other `ApiException` cases.
- * - **`UnknownApiException` Handling**:
- *   - Maps to `ColesPayException.UnknownException` with the error message from the `UnknownApiException`.
- * - **Fallback Handling**:
- *   - Maps other exception types to `ColesPayException.UnknownException` with a generic error message.
- *
- * ## Example Usage:
- * ```kotlin
- * val apiException = ApiException(error = "Invalid token")
- * val mappedException: ColesPayException = apiException.mapColesPayApiException<ColesPayException.FetchingUrlException>()
- * println(mappedException) // Output: ColesPayException.CapturingChargeException(error="Invalid token")
- * ```
- *
- * ## Notes:
- * - Ensure that the type parameter `E` is a subclass of `Throwable`.
- */
-internal fun Throwable.mapColesPayApiException(exceptionClass: KClass<out ColesPayException>): ColesPayException =
-    when (this) {
-        is ApiException -> {
-            when (exceptionClass) {
-                ColesPayException.FetchingUrlException::class ->
-                    ColesPayException.FetchingUrlException(error = this.error)
-
-                else -> ColesPayException.UnknownException(
-                    displayableMessage = this.message ?: MobileSDKConstants.ColesPayConfig.Errors.COLES_PAY_ERROR
-                )
-            }
-        }
-
-        is ApiParseException -> ColesPayException.ParseException(displayableMessage = this.errorMessage, errorBody = this.errorBody)
-
-        else -> ColesPayException.UnknownException(
-            displayableMessage = this.message ?: MobileSDKConstants.ColesPayConfig.Errors.COLES_PAY_ERROR
         )
     }
 

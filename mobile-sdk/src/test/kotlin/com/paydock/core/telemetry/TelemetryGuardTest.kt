@@ -64,7 +64,6 @@ internal class TelemetryGuardTest {
     /** Each view model with a `reportWidgetError`, and the one widget name it must report under. */
     private val widgetErrorReporters = mapOf(
         "feature/afterpay/presentation/viewmodels/AfterpayViewModel.kt" to "AFTERPAY",
-        "feature/colespay/presentation/viewmodels/ColesPayViewModel.kt" to "COLES_PAY",
         "feature/googlepay/presentation/viewmodels/GooglePayViewModel.kt" to "GOOGLE_PAY",
         "feature/paypal/checkout/presentation/viewmodel/PayPalViewModel.kt" to "PAYPAL",
         "feature/paypal/vault/presentation/viewmodel/PayPalVaultViewModel.kt" to "PAYPAL_SAVE_PAYMENT_SOURCE",

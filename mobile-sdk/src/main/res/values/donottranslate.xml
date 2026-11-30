@@ -11,7 +11,6 @@
     <string name="content_desc_error_icon">Error</string>
     <string name="content_desc_close_icon">Close</string>
     <string name="content_desc_paypal_button_icon">PayPal</string>
-    <string name="content_desc_coles_pay_button">Pay with Coles Pay</string>
     <string name="content_desc_afterpay_button_icon">Afterpay</string>
     <string name="content_desc_save_card_toggle_action">Toggle save card</string>
     <string name="content_desc_save_card_consent_with_state">Remember this card for next time. Currently %1$s.</string>

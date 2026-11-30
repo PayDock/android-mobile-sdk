@@ -142,48 +142,6 @@ class EnvironmentMapperTest : BaseUnitTest() {
     }
 
     @Test
-    fun mapToColesPayEnv_production_returnsProductionUrl() {
-        val environment = Environment.PRODUCTION
-        val colesPayOrderId = "testOrderId"
-        val clientId = "testClientId"
-        val expectedUrl = "https://checkout.colespay.com.au/?" +
-            "orderId=$colesPayOrderId&" +
-            "redirectUrl=${MobileSDKConstants.ColesPayConfig.COLES_PAY_REDIRECT_URL}&" +
-            "mode=default&" +
-            "clientId=$clientId"
-        val actualUrl = environment.mapToColesPayEnv(colesPayOrderId, clientId)
-        assertEquals(expectedUrl, actualUrl)
-    }
-
-    @Test
-    fun mapToColesPayEnv_sandbox_returnsSandboxUrl() {
-        val environment = Environment.SANDBOX
-        val colesPayOrderId = "testOrderId"
-        val clientId = "testClientId"
-        val expectedUrl = "https://checkout.sandbox.cxbflypay.com.au/?" +
-            "orderId=$colesPayOrderId&" +
-            "redirectUrl=${MobileSDKConstants.ColesPayConfig.COLES_PAY_REDIRECT_URL}&" +
-            "mode=default&" +
-            "clientId=$clientId"
-        val actualUrl = environment.mapToColesPayEnv(colesPayOrderId, clientId)
-        assertEquals(expectedUrl, actualUrl)
-    }
-
-    @Test
-    fun mapToColesPayEnv_staging_returnsSandboxUrl() {
-        val environment = Environment.STAGING
-        val colesPayOrderId = "testOrderId"
-        val clientId = "testClientId"
-        val expectedUrl = "https://checkout.sandbox.cxbflypay.com.au/?" +
-            "orderId=$colesPayOrderId&" +
-            "redirectUrl=${MobileSDKConstants.ColesPayConfig.COLES_PAY_REDIRECT_URL}&" +
-            "mode=default&" +
-            "clientId=$clientId"
-        val actualUrl = environment.mapToColesPayEnv(colesPayOrderId, clientId)
-        assertEquals(expectedUrl, actualUrl)
-    }
-
-    @Test
     fun mapToGooglePayEnv_production_returnsProductionEnv() {
         val environment = Environment.PRODUCTION
         val expectedEnv = WalletConstants.ENVIRONMENT_PRODUCTION

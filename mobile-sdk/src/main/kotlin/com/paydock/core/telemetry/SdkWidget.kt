@@ -6,7 +6,6 @@ internal object SdkWidget {
     const val GIFT_CARD = "GiftCardWidget"
     const val ADDRESS_DETAILS = "AddressDetailsWidget"
     const val AFTERPAY = "AfterpayWidget"
-    const val COLES_PAY = "ColesPayWidget"
     const val GOOGLE_PAY = "GooglePayWidget"
     const val PAYPAL = "PayPalWidget"
     const val PAYPAL_SAVE_PAYMENT_SOURCE = "PayPalSavePaymentSourceWidget"

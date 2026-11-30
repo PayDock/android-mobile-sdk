@@ -81,11 +81,6 @@ internal object MobileSDKTestConstants {
         const val MOCK_INVALID_CHECKOUT_TOKEN = "invalid-checkout-token"
     }
 
-    object ColesPay {
-        const val MOCK_CLIENT_ID = "f65151700-dcfe-6474-aabf-fd55ee3986a6"
-        const val MOCK_ORDER_ID = "721hnve4yh6fdf"
-    }
-
     object Zip {
         const val MOCK_CHECKOUT_URL = "https://checkout.zip.co/checkout?token=test_checkout_token_123"
         const val MOCK_CHECKOUT_TOKEN = "test_checkout_token_123"

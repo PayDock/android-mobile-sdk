@@ -2,7 +2,6 @@ package com.paydock.core.telemetry
 
 import com.paydock.core.domain.error.exceptions.AfterpayException
 import com.paydock.core.domain.error.exceptions.CardDetailsException
-import com.paydock.core.domain.error.exceptions.ColesPayException
 import com.paydock.core.domain.error.exceptions.GiftCardException
 import com.paydock.core.domain.error.exceptions.GooglePayException
 import com.paydock.core.domain.error.exceptions.PayPalDataCollectorException
@@ -61,7 +60,6 @@ internal object SdkErrorFacts {
         is GiftCardException.TokenisingCardException -> throwable.error
         is AfterpayException.FetchingUrlException -> throwable.error
         is AfterpayException.CapturingChargeException -> throwable.error
-        is ColesPayException.FetchingUrlException -> throwable.error
         is GooglePayException.TokenisingGooglePayException -> throwable.error
         is PayPalException.FetchingUrlException -> throwable.error
         is PayPalException.CapturingChargeException -> throwable.error

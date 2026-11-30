@@ -5,9 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.paydock.feature.wallet.domain.model.integration.WalletTokenResult
 import com.paydock.feature.wallet.domain.model.integration.WalletType
 import com.paydock.sample.BuildConfig
-import com.paydock.sample.core.EMAIL
-import com.paydock.sample.core.FIRST_NAME
-import com.paydock.sample.core.LAST_NAME
 import com.paydock.sample.core.MERCHANT_NAME
 import com.paydock.sample.feature.checkout.data.api.dto.ChargesCustomerDTO
 import com.paydock.sample.feature.config.data.GlobalConfigRepository
@@ -121,20 +118,6 @@ class WalletViewModel @Inject constructor(
                         )
                     }
 
-                    WalletType.COLES_PAY -> {
-                        val request = createColesPayWalletRequest(
-                            customerData = customerData,
-                            useGlobalConfig = useGlobalConfig,
-                            overrideAmount = overrideAmount,
-                        )
-                        initiateWalletTransactionResult(
-                            accessToken = getAccessToken(),
-                            manualCapture = true,
-                            request = request,
-                            callback = onTokenReceived
-                        )
-                    }
-
                     WalletType.PAY_PAL -> {
                         val request = createPayPalWalletRequest(
                             customerData = customerData,
@@ -197,55 +180,6 @@ class WalletViewModel @Inject constructor(
                     )
                 )
             }
-        )
-    }
-
-    private suspend fun createColesPayWalletRequest(
-        customerData: CustomerData? = null,
-        useGlobalConfig: Boolean = true,
-        overrideAmount: BigDecimal? = null
-    ): InitiateWalletRequest {
-        val amount = customerData?.amount?.let { it.toSafeAmount() }
-            ?: overrideAmount
-            ?: if (useGlobalConfig) getCartAmount() else CartManager.shared.totalPrice.toSafeAmount()
-        val currency = getCartCurrency()
-        return InitiateWalletRequest(
-            amount = amount,
-            currency = currency,
-            customer = ChargesCustomerDTO(
-                firstName = customerData?.firstName ?: FIRST_NAME,
-                lastName = customerData?.lastName ?: LAST_NAME,
-                email = customerData?.email ?: EMAIL,
-                paymentSource = ChargesCustomerDTO.PaymentSourceDTO(
-                    gatewayId = BuildConfig.SERVICE_ID_COLES_PAY,
-                    addressLine1 = customerData?.billingAddress?.addressLine1 ?: "asd1",
-                    addressLine2 = customerData?.billingAddress?.addressLine2,
-                    addressLine3 = customerData?.billingAddress?.addressLine3,
-                    city = customerData?.billingAddress?.city ?: "city",
-                    state = customerData?.billingAddress?.state ?: "state",
-                    countryCode = customerData?.billingAddress?.countryCode ?: "AU",
-                    postalCode = customerData?.billingAddress?.postalCode ?: "12345",
-                    walletType = WalletType.COLES_PAY.type
-                )
-            ),
-            shippingDTO = customerData?.shippingAddress?.let {
-                InitiateWalletRequest.ShippingDTO(
-                    addressLine1 = it.addressLine1,
-                    addressLine2 = it.addressLine2,
-                    addressLine3 = it.addressLine3,
-                    city = it.city,
-                    state = it.state,
-                    countryCode = it.countryCode,
-                    postalCode = it.postalCode,
-                    amount = amount,
-                    currency = currency,
-                    contact = InitiateWalletRequest.ShippingDTO.ContactDTO(
-                        firstName = customerData.firstName,
-                        lastName = customerData.lastName,
-                        phone = customerData.phone
-                    )
-                )
-            },
         )
     }
 

@@ -255,20 +255,6 @@ internal object MobileSDKConstants {
     }
 
     /**
-     * Constants related to Coles Pay configuration.
-     */
-    object ColesPayConfig {
-        internal const val COLES_PAY_SUCCESS_PATH = "/payment-confirmed"
-        internal const val COLES_PAY_REDIRECT_URL = DEFAULT_WEB_URL
-
-        object Errors {
-            const val CANCELLATION_ERROR = "Coles Pay charge was cancelled!"
-            const val COLES_PAY_ERROR =
-                "An unexpected error occurred while processing Coles Pay. Please try again later or contact support for assistance"
-        }
-    }
-
-    /**
      * Constants related to Afterpay configuration.
      */
     object AfterpayConfig {

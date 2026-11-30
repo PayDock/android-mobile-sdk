@@ -12,7 +12,6 @@ import com.paydock.sample.feature.widgets.ui.components.AddressDetailsItem
 import com.paydock.sample.feature.widgets.ui.components.AfterpayItem
 import com.paydock.sample.feature.widgets.ui.components.CardDetailsItem
 import com.paydock.sample.feature.widgets.ui.components.ClickToPayItem
-import com.paydock.sample.feature.widgets.ui.components.ColesPayItem
 import com.paydock.sample.feature.widgets.ui.components.GiftCardItem
 import com.paydock.sample.feature.widgets.ui.components.GooglePayItem
 import com.paydock.sample.feature.widgets.ui.components.MPGS3dsItem
@@ -60,14 +59,6 @@ fun WidgetInfoScreen(
 
             WidgetType.CLICK_TO_PAY -> {
                 ClickToPayItem(
-                    context = context,
-                    stylingViewModel = stylingViewModel,
-                    configViewModel = configViewModel
-                )
-            }
-
-            WidgetType.COLES_PAY -> {
-                ColesPayItem(
                     context = context,
                     stylingViewModel = stylingViewModel,
                     configViewModel = configViewModel

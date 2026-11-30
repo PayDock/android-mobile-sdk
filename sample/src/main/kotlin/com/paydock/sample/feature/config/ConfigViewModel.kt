@@ -8,7 +8,6 @@ import com.paydock.feature.card.domain.model.integration.GiftCardWidgetConfig
 import com.paydock.feature.card.domain.model.integration.SaveCardConfig
 import com.paydock.feature.card.domain.model.integration.SupportedSchemeConfig
 import com.paydock.feature.card.domain.model.integration.enums.CardType
-import com.paydock.feature.colespay.integration.ColesPayWidgetConfig
 import com.paydock.feature.googlepay.domain.model.integration.GooglePayWidgetConfig
 import com.paydock.feature.googlepay.util.PaymentsUtil
 import com.paydock.feature.paypal.checkout.domain.model.integration.PayPalWidgetConfig
@@ -65,7 +64,7 @@ import javax.inject.Inject
  *    - Cart Amount & Currency
  *
  * 4. **Widget-specific configs** - Individual widget configurations
- *    - Card Details, Gift Card, PayPal, Coles Pay, etc.
+ *    - Card Details, Gift Card, PayPal, etc.
  *    - Each widget has its own configuration state
  */
 @HiltViewModel
@@ -139,12 +138,6 @@ class ConfigViewModel @Inject constructor(
         return PayPalWidgetConfig(
             accessToken = getAccessToken(),
             gatewayId = BuildConfig.SERVICE_ID_PAYPAL
-        )
-    }
-
-    private fun createDefaultColesPayConfig(): ColesPayWidgetConfig {
-        return ColesPayWidgetConfig(
-            clientId = BuildConfig.WALLET_ID_COLES_PAY
         )
     }
 
@@ -267,11 +260,6 @@ class ConfigViewModel @Inject constructor(
     private val _paypalWidgetConfig = MutableStateFlow(createDefaultPayPalConfig())
     val paypalWidgetConfig: StateFlow<PayPalWidgetConfig> =
         _paypalWidgetConfig.asStateFlow()
-
-    // Coles Pay Config - initialized with defaults
-    private val _colesPayWidgetConfig = MutableStateFlow(createDefaultColesPayConfig())
-    val colesPayWidgetConfig: StateFlow<ColesPayWidgetConfig> =
-        _colesPayWidgetConfig.asStateFlow()
 
     // Click to Pay Config - initialized with defaults
     private val _clickToPayWidgetConfig = MutableStateFlow(createDefaultClickToPayConfig())
@@ -433,10 +421,6 @@ class ConfigViewModel @Inject constructor(
 
     fun updateInitialPayPalConfig(config: PayPalWidgetConfig) {
         _paypalWidgetConfig.update { config }
-    }
-
-    fun updateInitialColesPayConfig(config: ColesPayWidgetConfig) {
-        _colesPayWidgetConfig.update { config }
     }
 
     fun updateInitialClickToPayConfig(config: ClickToPayWidgetConfig) {
@@ -716,15 +700,6 @@ class ConfigViewModel @Inject constructor(
                     else -> current
                 }
                 _googlePayWidgetConfig.value = updatedConfig
-            }
-
-            WidgetType.COLES_PAY -> {
-                val current = _colesPayWidgetConfig.value
-                val updatedConfig = when (component) {
-                    ConfigComponent.CLIENT_ID -> current.copy(clientId = newValue as String)
-                    else -> current
-                }
-                _colesPayWidgetConfig.value = updatedConfig
             }
 
             WidgetType.CLICK_TO_PAY -> {

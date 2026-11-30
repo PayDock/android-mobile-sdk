@@ -87,34 +87,6 @@ internal fun Environment.mapToAfterpayEnv(): AfterpayEnvironment = when (this) {
 }
 
 /**
- * Maps the current environment to the corresponding Coles Pay URL.
- *
- * This function generates a Coles Pay checkout URL based on the provided environment, Coles Pay order ID, and client ID.
- * It is used to navigate to the appropriate Coles Pay payment page during the transaction process.
- *
- * @receiver The current environment (`Environment.SANDBOX`, `Environment.STAGING`, or `Environment.PRODUCTION`).
- * @param colesPayOrderId The unique identifier for the Coles Pay order.
- * @param clientId The client ID used for authentication with Coles Pay.
- * @return The Coles Pay checkout URL specific to the environment and provided parameters.
- */
-internal fun Environment.mapToColesPayEnv(colesPayOrderId: String, clientId: String): String =
-    when (this) {
-        Environment.SANDBOX, Environment.STAGING ->
-            "https://checkout.sandbox.cxbflypay.com.au/?" +
-                "orderId=$colesPayOrderId&" +
-                "redirectUrl=${MobileSDKConstants.ColesPayConfig.COLES_PAY_REDIRECT_URL}&" +
-                "mode=default&" +
-                "clientId=$clientId"
-
-        Environment.PRODUCTION ->
-            "https://checkout.colespay.com.au/?" +
-                "orderId=$colesPayOrderId&" +
-                "redirectUrl=${MobileSDKConstants.ColesPayConfig.COLES_PAY_REDIRECT_URL}&" +
-                "mode=default&" +
-                "clientId=$clientId"
-    }
-
-/**
  * Maps an [Environment] to the corresponding Google Pay environment.
  *
  * @return The Google Pay environment constant:

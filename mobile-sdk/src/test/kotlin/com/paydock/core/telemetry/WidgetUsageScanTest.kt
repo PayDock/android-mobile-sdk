@@ -5,9 +5,9 @@ import org.junit.Test
 import java.lang.reflect.Modifier
 
 /**
- * Source scan for widget usage (R_06): each of the 12 public widget composables holds exactly one
+ * Source scan for widget usage (R_06): each of the 11 public widget composables holds exactly one
  * `ReportWidgetOpened(SdkWidget.<X>)` call, naming its own composable, as the first statement of its body (so before
- * any early return), and [SdkWidget] has exactly these 12 names.
+ * any early return), and [SdkWidget] has exactly these 11 names.
  */
 internal class WidgetUsageScanTest {
 
@@ -17,7 +17,6 @@ internal class WidgetUsageScanTest {
         "GIFT_CARD" to "feature/card/presentation/GiftCardWidget.kt",
         "ADDRESS_DETAILS" to "feature/address/presentation/AddressDetailsWidget.kt",
         "AFTERPAY" to "feature/afterpay/presentation/AfterpayWidget.kt",
-        "COLES_PAY" to "feature/colespay/presentation/ColesPayWidget.kt",
         "GOOGLE_PAY" to "feature/googlepay/presentation/GooglePayWidget.kt",
         "PAYPAL" to "feature/paypal/checkout/presentation/PayPalWidget.kt",
         "PAYPAL_SAVE_PAYMENT_SOURCE" to "feature/paypal/vault/presentation/PayPalSavePaymentSourceWidget.kt",
@@ -35,13 +34,12 @@ internal class WidgetUsageScanTest {
         .associate { it.name to it.get(null) as String }
 
     @Test
-    fun sdkWidget_hasExactlyTheTwelveWidgetNames() {
+    fun sdkWidget_hasExactlyTheElevenWidgetNames() {
         val expected = mapOf(
             "CARD_DETAILS" to "CardDetailsWidget",
             "GIFT_CARD" to "GiftCardWidget",
             "ADDRESS_DETAILS" to "AddressDetailsWidget",
             "AFTERPAY" to "AfterpayWidget",
-            "COLES_PAY" to "ColesPayWidget",
             "GOOGLE_PAY" to "GooglePayWidget",
             "PAYPAL" to "PayPalWidget",
             "PAYPAL_SAVE_PAYMENT_SOURCE" to "PayPalSavePaymentSourceWidget",

@@ -111,7 +111,6 @@ kotlin {
 enum class BuildVariable(private val baseEnvName: String) {
     // Shared Variables
     MERCHANT_ID_GOOGLE_PAY("MERCHANT_ID_GOOGLE_PAY"),
-    WALLET_ID_COLES_PAY("WALLET_ID_COLES_PAY"),
 
     // Environment Specific Variables
     ACCESS_TOKEN_WIDGET("ACCESS_TOKEN_WIDGET"),
@@ -120,7 +119,6 @@ enum class BuildVariable(private val baseEnvName: String) {
     SERVICE_ID_MPGS_TEST("SERVICE_ID_MPGS_TEST"),
     SERVICE_ID_CYBERSOURCE("SERVICE_ID_CYBERSOURCE"),
     SERVICE_ID_PAYPAL("SERVICE_ID_PAYPAL"),
-    SERVICE_ID_COLES_PAY("SERVICE_ID_COLES_PAY"),
     SERVICE_ID_AFTERPAY("SERVICE_ID_AFTERPAY"),
     SERVICE_ID_CLICK_TO_PAY("SERVICE_ID_CLICK_TO_PAY"),
     SERVICE_ID_GOOGLE_PAY("SERVICE_ID_GOOGLE_PAY"),
@@ -131,7 +129,6 @@ enum class BuildVariable(private val baseEnvName: String) {
     fun getEnvName(flavor: String): String {
         return when {
             this == MERCHANT_ID_GOOGLE_PAY -> this.baseEnvName
-            this == WALLET_ID_COLES_PAY -> this.baseEnvName
             flavor.isEmpty() -> this.baseEnvName
             else -> "${this.baseEnvName}_${flavor.uppercase()}"
         }

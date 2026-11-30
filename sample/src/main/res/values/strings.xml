@@ -19,7 +19,6 @@
     <string name="label_font">Font</string>
     <string name="label_transaction_failed">Transaction Failed</string>
     <string name="label_card">Card</string>
-    <string name="label_coles_pay">Coles Pay</string>
     <string name="label_click_to_pay">Click to Pay</string>
     <string name="label_access_token">Access Token</string>
     <string name="label_saved_payment_method">Saved payment method</string>
@@ -155,7 +154,6 @@
     <string name="label_currency">Currency</string>
     <string name="label_gateway_id">Gateway ID</string>
     <string name="label_gateway_id_optional">Gateway ID (Optional)</string>
-    <string name="label_client_id">Client ID</string>
     <string name="label_service_id">Service ID</string>
     <string name="label_store_pin">Store PIN</string>
     <string name="label_request_shipping">Request Shipping</string>

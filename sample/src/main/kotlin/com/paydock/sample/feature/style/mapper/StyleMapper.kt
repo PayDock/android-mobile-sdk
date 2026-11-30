@@ -38,11 +38,6 @@ fun WidgetType.mapWidgetTypeToAppearanceComponents(): List<StyleAppearanceCompon
             StyleAppearanceComponent.LINK_TEXT
         )
 
-        WidgetType.COLES_PAY -> listOf(
-            StyleAppearanceComponent.IMAGE_BUTTON,
-            StyleAppearanceComponent.LOADER
-        )
-
         WidgetType.CLICK_TO_PAY -> listOf(
             StyleAppearanceComponent.LOADER
         )

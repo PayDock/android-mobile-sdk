@@ -19,7 +19,6 @@ import com.paydock.sample.feature.config.ui.properties.address.AddressDetailsPro
 import com.paydock.sample.feature.config.ui.properties.afterpay.AfterpayProperties
 import com.paydock.sample.feature.config.ui.properties.card.CardDetailsProperties
 import com.paydock.sample.feature.config.ui.properties.clicktopay.ClickToPayProperties
-import com.paydock.sample.feature.config.ui.properties.colespay.ColesPayProperties
 import com.paydock.sample.feature.config.ui.properties.giftcard.GiftCardProperties
 import com.paydock.sample.feature.config.ui.properties.googlepay.GooglePayProperties
 import com.paydock.sample.feature.config.ui.properties.paypal.PayPalProperties
@@ -74,16 +73,6 @@ fun ConfigPropertiesScreen(
             WidgetType.PAY_PAL -> {
                 val config by configViewModel.paypalWidgetConfig.collectAsState()
                 PayPalProperties(
-                    config = config,
-                    configItemName = configItemName,
-                    widgetContext = widgetContext,
-                    configViewModel = configViewModel
-                )
-            }
-
-            WidgetType.COLES_PAY -> {
-                val config by configViewModel.colesPayWidgetConfig.collectAsState()
-                ColesPayProperties(
                     config = config,
                     configItemName = configItemName,
                     widgetContext = widgetContext,
