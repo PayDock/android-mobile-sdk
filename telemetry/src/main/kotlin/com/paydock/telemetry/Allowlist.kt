@@ -112,6 +112,9 @@ internal object Allowlist {
         record.copy(body = "", attributes = emptyList())
     }
 
+    /** True when [value] is a UUID, the shape `session.id` and `paydock.payment.id` must have. */
+    fun isUuid(value: String): Boolean = UUID.matches(value)
+
     /**
      * True when the value holds, anywhere inside it, a card number (13 to 19 digits, single spaces or dashes
      * allowed between them, touching no other digit or letter, passing Luhn), an email address, a JWT, an

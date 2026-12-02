@@ -13,6 +13,7 @@ import com.paydock.core.domain.model.Environment
 import com.paydock.core.telemetry.bindTelemetry
 import com.paydock.feature.afterpay.presentation.AfterpayBaseline
 import java.util.Locale
+import java.util.UUID
 
 /**
  * The main entry point for the Mobile SDK.
@@ -48,6 +49,16 @@ class MobileSDK private constructor(
     var loadedClientSdkVersion: String? = null
         internal set
 
+    /**
+     * The ID of this SDK session: a random UUID (e.g. `"3f2b8c1e-9a4d-4e7b-8c2f-1d5e6a7b8c9d"`) the SDK creates when
+     * it starts, so each start has a new one. Every telemetry record the SDK sends for this session carries it.
+     * Store it with your own analytics or logs, and include it when you report an issue to Paydock so the matching
+     * SDK records can be found. It holds no personal or device data, and is set even when telemetry is off.
+     * Crashes the app couldn't record as they happened (ANRs, native crashes, OS kills) are reported on the next
+     * launch and carry that launch's session ID.
+     */
+    val sessionId: String = UUID.randomUUID().toString()
+
     init {
         // Map environment to corresponding base URL (needed before Koin resolves HttpClient)
         baseUrl = environment.mapToBaseUrl()
@@ -57,7 +68,7 @@ class MobileSDK private constructor(
         if (koinContext == null) {
             koinContext = MobileSDKKoinContext(context)
             // Bind telemetry before any init-time background work, so Koin already resolves Telemetry there.
-            koinContext?.koin?.let { bindTelemetry(it, environment, context) }
+            koinContext?.koin?.let { bindTelemetry(it, environment, context, sessionId) }
             koinContext?.koin?.get<BinDataRefreshCoordinator>()?.refreshAtSdkInit()
         }
     }

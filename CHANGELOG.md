@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.8.1] - Unreleased
+
+### Added
+- `MobileSDK.sessionId`: the telemetry session ID. Include it when you report an issue so Paydock can find the
+  matching records.
+
 ## [5.8.0] - 2026-11-24
 
 ### Added

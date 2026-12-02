@@ -10,6 +10,8 @@ import com.paydock.core.BaseUnitTest
 import com.paydock.core.domain.error.exceptions.MobileSdkException
 import com.paydock.core.domain.model.Environment
 import com.paydock.core.telemetry.RecordingTelemetry
+import com.paydock.core.telemetry.resetBoundTelemetry
+import com.paydock.telemetry.ActiveTelemetry
 import com.paydock.telemetry.Telemetry
 import io.mockk.every
 import io.mockk.mockk
@@ -25,6 +27,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -35,6 +38,8 @@ internal class MobileSDKTest : BaseUnitTest() {
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var context: Application
+
+    private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
     @Before
     override fun setUpMocks() {
@@ -237,6 +242,38 @@ internal class MobileSDKTest : BaseUnitTest() {
         }
 
         assertFalse(MobileSDK.isInitialised())
+    }
+
+    @Test
+    fun `sessionId is a UUID and getInstance returns the same one`() {
+        val sdk = MobileSDK.Builder().environment(Environment.SANDBOX).build(context)
+
+        assertTrue(uuid.matches(sdk.sessionId), sdk.sessionId)
+        assertEquals(sdk.sessionId, MobileSDK.getInstance().sessionId)
+    }
+
+    @Test
+    fun `sessionId is the session id on the bound telemetry's records`() {
+        resetBoundTelemetry()
+        val sdk = MobileSDK.Builder().environment(Environment.SANDBOX).build(context)
+
+        val bound = sdk.koinContext!!.koin.get<Telemetry>()
+
+        assertEquals((bound as ActiveTelemetry).sessionId, sdk.sessionId)
+    }
+
+    @Test
+    fun `each SDK start creates a new sessionId`() {
+        resetBoundTelemetry()
+        val first = MobileSDK.Builder().environment(Environment.SANDBOX).build(context).sessionId
+        MobileSDK.reset()
+        stopKoin()
+        resetBoundTelemetry()
+
+        val second = MobileSDK.Builder().environment(Environment.SANDBOX).build(context).sessionId
+
+        assertNotEquals(first, second)
+        assertTrue(uuid.matches(second), second)
     }
 
     @Test

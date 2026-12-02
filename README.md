@@ -178,7 +178,23 @@ which SDK widgets are opened and how payment attempts end. Each environment has 
 | `PRODUCTION` | `https://mobile-telemetry.shared.apac.paydock.com/v1/logs` |
 | `SANDBOX`, `STAGING` | `https://mobile-telemetry-dev.shared.apac.paydock.com/v1/logs` |
 
-Records carry no card data, message text, request bodies or headers. There is nothing to set up and no API to call.
+Records carry no card data, message text, request bodies or headers. There is nothing to set up.
+
+### Telemetry session ID
+
+Each time the SDK starts, it creates a random UUID, the session ID, and puts it on every telemetry record it sends
+(`session.id`). Read it once the SDK is initialised:
+
+```kotlin
+val sessionId = MobileSDK.getInstance().sessionId
+```
+
+A new ID is created on each SDK start, so read it after each start. It holds no personal or device data and is set
+even when telemetry is off. Store it with your own analytics or logs, and include it when you report an issue to
+Paydock so we can find the matching SDK records.
+
+Crashes the app couldn't record as they happened (ANRs, native crashes, OS kills) are reported on the next launch and
+carry that launch's session ID.
 
 ### Payment attempts
 

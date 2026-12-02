@@ -213,6 +213,15 @@ internal class AllowlistTest {
     }
 
     @Test
+    fun isUuid_acceptsAUuid_andRejectsAnythingElse() {
+        assertTrue(Allowlist.isUuid(SESSION_ID))
+        assertTrue(Allowlist.isUuid(UUID.randomUUID().toString()))
+        listOf("", "not-a-uuid", "$SESSION_ID-1", " $SESSION_ID", SESSION_ID.replace("-", "")).forEach {
+            assertFalse("value=$it", Allowlist.isUuid(it))
+        }
+    }
+
+    @Test
     fun filter_keepsTheFirstOfARepeatedKey() {
         val record = validRecord()
         val repeated = record.copy(attributes = record.attributes + Attribute("paydock.widget", Str("Other")))
