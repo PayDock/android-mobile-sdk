@@ -43,6 +43,7 @@ import org.junit.rules.TemporaryFolder
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import java.io.File
+import java.util.UUID
 
 /**
  * Tests for the telemetry activation binding (RS-4, R_01–R_04, D22).
@@ -61,6 +62,8 @@ internal class TelemetryBindingTest {
     private lateinit var koin: Koin
 
     private val endpoint = "https://otlp.invalid/v1/logs"
+
+    private val sessionId = "00000000-0000-4000-8000-000000000064"
 
     /** A runtime that counts its starts and can be told to fail. */
     private class CountingRuntime(private val failure: Throwable? = null) : TelemetryRuntime {
@@ -139,13 +142,15 @@ internal class TelemetryBindingTest {
         override fun postDelayed(delayMillis: Long, task: () -> Unit): Boolean = true
     }
 
-    private fun activeTelemetry(url: String = endpoint) = ActiveTelemetry(
-        endpoint = url,
-        deviceContextProvider = deviceContext,
-        ports = ActiveTelemetry.Ports(store = MemoryStore(), exporter = acceptingExporter, lifecycle = {}),
-        dispatcher = immediate,
-        crashHandlers = CrashHandlerInstaller(handlerSlot)
-    )
+    private fun activeTelemetry(url: String = endpoint, sessionId: String = UUID.randomUUID().toString()) =
+        ActiveTelemetry(
+            endpoint = url,
+            deviceContextProvider = deviceContext,
+            ports = ActiveTelemetry.Ports(store = MemoryStore(), exporter = acceptingExporter, lifecycle = {}),
+            sessionId = sessionId,
+            dispatcher = immediate,
+            crashHandlers = CrashHandlerInstaller(handlerSlot)
+        )
 
     /** The `createActive` factory, counting its calls and the URLs it was given. */
     private var factoryCalls = 0
@@ -285,7 +290,7 @@ internal class TelemetryBindingTest {
         withCollectorLookup({ error("synthetic lookup failure") }) {
             Environment.entries.forEach { environment ->
                 // The context is never touched: an inactive SDK builds nothing.
-                val bound = bindTelemetry(koin, environment, ContextWrapper(null))
+                val bound = bindTelemetry(koin, environment, ContextWrapper(null), sessionId)
 
                 assertSame("environment=$environment", NoOpTelemetry, bound)
                 assertSame(NoOpTelemetry, koin.get<Telemetry>())
@@ -300,7 +305,7 @@ internal class TelemetryBindingTest {
     fun bindTelemetry_aBlankUrl_bindsTheNoOp() {
         withCollectorLookup({ " " }) {
             Environment.entries.forEach { environment ->
-                val bound = bindTelemetry(koin, environment, ContextWrapper(null))
+                val bound = bindTelemetry(koin, environment, ContextWrapper(null), sessionId)
 
                 assertSame("environment=$environment", NoOpTelemetry, bound)
                 assertSame(NoOpTelemetry, koin.get<Telemetry>())
@@ -450,17 +455,17 @@ internal class TelemetryBindingTest {
             var factoryCalls = 0
             val factory: (String) -> ActiveTelemetry = { url ->
                 factoryCalls++
-                ActiveTelemetry.create(context, url, "0.0.0-test", "sandbox")
+                ActiveTelemetry.create(context, url, "0.0.0-test", "sandbox", sessionId)
             }
 
             listOf(null, "", " ").forEach { url ->
                 assertSame(NoOpTelemetry, bind(koin, selectTelemetry(url, factory)))
             }
             withCollectorLookup({ error("synthetic lookup failure") }) {
-                assertSame(NoOpTelemetry, bindTelemetry(koin, Environment.PRODUCTION, context))
+                assertSame(NoOpTelemetry, bindTelemetry(koin, Environment.PRODUCTION, context, sessionId))
             }
             withCollectorLookup({ "" }) {
-                assertSame(NoOpTelemetry, bindTelemetry(koin, Environment.SANDBOX, context))
+                assertSame(NoOpTelemetry, bindTelemetry(koin, Environment.SANDBOX, context, sessionId))
             }
 
             assertEquals(0, factoryCalls)
@@ -471,6 +476,35 @@ internal class TelemetryBindingTest {
             assertSame(handlerBefore, Thread.getDefaultUncaughtExceptionHandler())
         } finally {
             unmockkObject(ProcessLifecycleOwner)
+        }
+    }
+
+    /** MD-64: production wiring keeps the session ID the SDK created at its start. */
+    @Test
+    fun create_keepsTheSessionIdItIsGiven() {
+        val context = mockk<Context>(relaxed = true)
+        every { context.applicationContext } returns context
+
+        val active = ActiveTelemetry.create(context, endpoint, "0.0.0-test", "sandbox", sessionId)
+
+        assertEquals(sessionId, active.sessionId)
+    }
+
+    /** MD-64: the active path builds the runtime with the session ID the SDK passes in. */
+    @Test
+    fun bindTelemetry_active_buildsTheRuntimeWithTheSdksSessionId() {
+        val built = activeTelemetry(sessionId = sessionId)
+        mockkObject(ActiveTelemetry.Companion)
+        try {
+            every { ActiveTelemetry.create(any(), any(), any(), any(), any()) } returns built
+
+            withCollectorLookup({ endpoint }) {
+                assertSame(built, bindTelemetry(koin, Environment.SANDBOX, ContextWrapper(null), sessionId))
+            }
+
+            verify(exactly = 1) { ActiveTelemetry.create(any(), endpoint, any(), "sandbox", sessionId) }
+        } finally {
+            unmockkObject(ActiveTelemetry.Companion)
         }
     }
 }

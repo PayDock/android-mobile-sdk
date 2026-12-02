@@ -11,7 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [report] wraps the event as an intent, posts it to the worker and returns at once: it never blocks and never
  * throws (R_03). Everything else runs on the worker: the pure [TelemetryReducer] turns each intent into the next
  * state and a list of effects (R_01), and one [TelemetryEffectHandler] runs them against the ports (R_02). Each
- * instance has one session ID and one [RecordSequence], stamped on every record (R_04).
+ * instance has one session ID and one [RecordSequence], stamped on every record (R_04). The SDK creates the session ID
+ * at its start and passes it in; it must be a UUID, as [Allowlist] requires of `session.id`.
  *
  * The follow-up intents an effect returns are applied in the same worker task, first in, first out, before any
  * queued intent, so none is dropped or overtaken by a report. Reports use the bounded `post`; every module signal
@@ -26,7 +27,7 @@ internal class ActiveTelemetry(
     private val ports: Ports,
     private val clock: Clock = Clock.SYSTEM,
     private val monotonic: MonotonicClock = MonotonicClock.SYSTEM,
-    idGenerator: IdGenerator = IdGenerator.RANDOM,
+    val sessionId: String,
     private val dispatcher: TelemetryDispatcher = SerialTelemetryDispatcher(),
     private val crashHandlers: CrashHandlerInstaller = CrashHandlerInstaller.PROCESS,
 ) : Telemetry, TelemetryRuntime {
@@ -44,7 +45,9 @@ internal class ActiveTelemetry(
         val exitReports: ExitReportReader = ExitReportReader.NONE,
     )
 
-    val sessionId: String = idGenerator.newId()
+    init {
+        require(Allowlist.isUuid(sessionId)) { "sessionId must be a UUID" }
+    }
 
     /** This session's record IDs; a crash handler takes its IDs here too. */
     val sequence: RecordSequence = RecordSequence()
@@ -145,13 +148,15 @@ internal class ActiveTelemetry(
          * Production wiring: Android platform, private storage, the real worker, the file store in the app's
          * no-backup directory, the OTLP exporter on its own client, the process lifecycle and the OS's exit reports
          * (none below API 30). No I/O on the calling thread: the directory, the client, the lifecycle registration,
-         * the exit reports and their marker are all resolved later, on the worker.
+         * the exit reports and their marker are all resolved later, on the worker. [sessionId] is the ID the SDK
+         * created at its start; every record, crash records included, carries it.
          */
         fun create(
             context: Context,
             endpoint: String,
             sdkVersion: String,
             environmentName: String,
+            sessionId: String,
         ): ActiveTelemetry {
             val appContext = context.applicationContext
             val clockOffset = ClockOffset(Clock.SYSTEM)
@@ -178,7 +183,8 @@ internal class ActiveTelemetry(
                         SharedPreferencesKeyValueStore(appContext),
                         exitMarkerKey()
                     )
-                )
+                ),
+                sessionId = sessionId
             )
         }
     }

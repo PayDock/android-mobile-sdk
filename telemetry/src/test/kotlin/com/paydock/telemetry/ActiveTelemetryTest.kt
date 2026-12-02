@@ -8,7 +8,6 @@ import com.paydock.telemetry.TelemetryTestFakes.FakeMonotonic
 import com.paydock.telemetry.TelemetryTestFakes.FakeTransport
 import com.paydock.telemetry.TelemetryTestFakes.ImmediateDispatcher
 import com.paydock.telemetry.TelemetryTestFakes.InMemoryStore
-import com.paydock.telemetry.TelemetryTestFakes.SequentialIds
 import com.paydock.telemetry.TelemetryTestFakes.ThrowingDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,7 +43,7 @@ internal class ActiveTelemetryTest {
 
     private fun telemetry(
         dispatcher: TelemetryDispatcher = ImmediateDispatcher(),
-        idGenerator: IdGenerator = SequentialIds(),
+        sessionId: String = TelemetryTestFakes.uuid(1),
         clock: Clock = FakeClock(),
         transport: TelemetryTransport = FakeTransport(),
         store: DurableStore = this.store,
@@ -64,7 +63,7 @@ internal class ActiveTelemetryTest {
         ),
         clock = clock,
         monotonic = FakeMonotonic(),
-        idGenerator = idGenerator,
+        sessionId = sessionId,
         dispatcher = dispatcher,
         crashHandlers = crashHandlers
     )
@@ -103,7 +102,7 @@ internal class ActiveTelemetryTest {
     @Test
     fun report_withTheWorkerBlocked_returnsAtOnce_5000Times() {
         val dispatcher = SerialTelemetryDispatcher()
-        val telemetry = telemetry(dispatcher = dispatcher, idGenerator = IdGenerator.RANDOM, clock = Clock.SYSTEM)
+        val telemetry = telemetry(dispatcher = dispatcher, sessionId = IdGenerator.RANDOM.newId(), clock = Clock.SYSTEM)
         val release = CountDownLatch(1)
         val blocked = CountDownLatch(1)
         val accepted = dispatcher.post {
@@ -143,8 +142,8 @@ internal class ActiveTelemetryTest {
 
     @Test
     fun twoInstances_haveDifferentSessionIds_andOneInstanceKeepsItsId() {
-        val first = telemetry(idGenerator = IdGenerator.RANDOM)
-        val second = telemetry(idGenerator = IdGenerator.RANDOM)
+        val first = telemetry(sessionId = IdGenerator.RANDOM.newId())
+        val second = telemetry(sessionId = IdGenerator.RANDOM.newId())
 
         assertNotEquals(first.sessionId, second.sessionId)
 
@@ -164,6 +163,36 @@ internal class ActiveTelemetryTest {
 
         assertEquals(listOf("${telemetry.sessionId}-1", "${telemetry.sessionId}-2"), store.saved.map { it.id })
         assertEquals(3L, telemetry.sequence.next())
+    }
+
+    /** MD-64: the session ID the SDK passes in is the one on every record, crash records included. */
+    @Test
+    fun aGivenSessionId_isOnEveryRecord_andOnTheCrashHandlersRecord() {
+        val sessionId = TelemetryTestFakes.uuid(64)
+        val telemetry = telemetry(sessionId = sessionId)
+        telemetry.start()
+
+        telemetry.report(error)
+        handlerSlot.current!!.uncaughtException(Thread("checkout-worker"), IllegalStateException())
+
+        assertEquals(sessionId, telemetry.sessionId)
+        assertEquals(sessionId, telemetry.currentState().sessionId)
+        assertEquals(listOf("$sessionId-1", "$sessionId-2"), store.saved.map { it.id })
+        assertEquals(AttributeValue.Str("uncaught_handler"), store.saved.last().value("paydock.crash.source"))
+        store.saved.forEach { record ->
+            assertEquals(AttributeValue.Str(sessionId), record.value("session.id"))
+            assertEquals(AttributeValue.Str(record.id), record.value("log.record.uid"))
+        }
+    }
+
+    /** MD-64: a session ID that is not a UUID, which the allowlist would reject on every record, is refused. */
+    @Test
+    fun aSessionIdThatIsNotAUuid_isRefused() {
+        listOf("", "session-1", "not-a-uuid-at-all-0000000000000000").forEach { sessionId ->
+            val refused = runCatching { telemetry(sessionId = sessionId) }.exceptionOrNull()
+
+            assertTrue("sessionId=$sessionId", refused is IllegalArgumentException)
+        }
     }
 
     @Test

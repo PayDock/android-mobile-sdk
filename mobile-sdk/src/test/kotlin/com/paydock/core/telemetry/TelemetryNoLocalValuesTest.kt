@@ -94,8 +94,9 @@ internal class TelemetryNoLocalValuesTest {
         val body = source.substring(start, end)
 
         assertEquals(
-            "bindTelemetry takes exactly (koin, environment, context): no injectable values",
-            "internal fun bindTelemetry(koin: Koin, environment: Environment, context: Context): Telemetry",
+            "bindTelemetry takes exactly (koin, environment, context, sessionId): no injectable endpoint",
+            "internal fun bindTelemetry(\n    koin: Koin,\n    environment: Environment,\n    context: Context,\n" +
+                "    sessionId: String,\n): Telemetry",
             body.substringBefore(" = runCatching").trim()
         )
         assertTrue(

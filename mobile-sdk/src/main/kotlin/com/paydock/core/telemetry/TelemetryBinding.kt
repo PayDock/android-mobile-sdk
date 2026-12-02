@@ -79,12 +79,18 @@ internal fun bind(koin: Koin, selection: TelemetrySelection): Telemetry {
  * The one binding at SDK start (RS-4): looks up the environment's collector URL in [TelemetryCollector] (D22), selects,
  * binds. Never throws. The table is the only input: no build value or local setting is read, in any build type. A
  * lookup that fails or returns a blank URL binds the no-op. When active, the telemetry is built with the app context,
- * the collector URL, the SDK version and the environment name (R_08, R_10).
+ * the collector URL, the SDK version, the environment name (R_08, R_10) and the [sessionId] the SDK created at its
+ * start (MD-64).
  */
-internal fun bindTelemetry(koin: Koin, environment: Environment, context: Context): Telemetry = runCatching {
+internal fun bindTelemetry(
+    koin: Koin,
+    environment: Environment,
+    context: Context,
+    sessionId: String,
+): Telemetry = runCatching {
     val endpoint = runCatching { TelemetryCollector.logsUrl(environment) }.getOrNull()
     val selection = selectTelemetry(endpoint) { url ->
-        ActiveTelemetry.create(context, url, BuildConfig.SDK_VERSION, environment.name.lowercase())
+        ActiveTelemetry.create(context, url, BuildConfig.SDK_VERSION, environment.name.lowercase(), sessionId)
     }
     bind(koin, selection)
 }.getOrElse {

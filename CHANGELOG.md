@@ -15,6 +15,12 @@
   `card_type` field, so Paydock didn't apply its gift card checks.
 - `GiftCardWidget` accepts gift card numbers of 13 to 25 digits. Before, 13-digit numbers were rejected.
 
+## [5.8.1] - Unreleased
+
+### Added
+- `MobileSDK.sessionId`: the telemetry session ID. Include it when you report an issue so Paydock can find the
+  matching records.
+
 ## [5.8.0] - 2026-11-24
 
 ### Added
