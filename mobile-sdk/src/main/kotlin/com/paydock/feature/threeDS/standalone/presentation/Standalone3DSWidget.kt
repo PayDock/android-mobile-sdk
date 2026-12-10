@@ -20,6 +20,7 @@ import com.paydock.core.data.util.isCurrentlyConnected
 import com.paydock.core.domain.error.exceptions.Standalone3DSException
 import com.paydock.core.presentation.util.WidgetLoadingDelegate
 import com.paydock.core.telemetry.ReportPaymentFailedOnce
+import com.paydock.core.telemetry.ReportPaymentLifecycle
 import com.paydock.core.telemetry.ReportSdkErrorOnce
 import com.paydock.core.telemetry.ReportWidgetOpened
 import com.paydock.core.telemetry.SdkWidget
@@ -144,6 +145,7 @@ private fun Standalone3DSContent(
             )
         }
     }
+    ReportPaymentLifecycle(viewModel.steps)
 
     // Apply the SdkTheme for consistent styling
     // Display the 3DS WebView within the bottom sheet
