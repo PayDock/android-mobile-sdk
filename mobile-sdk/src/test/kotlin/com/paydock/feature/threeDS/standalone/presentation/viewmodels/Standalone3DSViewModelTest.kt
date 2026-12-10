@@ -531,6 +531,105 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
     }
 
     @Test
+    fun `challenge, challenge loaded, challenge completed, decoupled and info each give one step in order`() {
+        viewModel.startAttempt(TOKEN)
+        listOf(challengeEvent, challengeLoadedEvent, challengeCompletedEvent, decoupledEvent, infoEvent)
+            .forEach { viewModel.handleEventResult(Result.success(it)) }
+
+        val steps = telemetry.paymentSteps
+        assertEquals(
+            listOf("challenge_started", "challenge_loaded", "challenge_completed", "decoupled_started", "auth_info"),
+            steps.map { it.name }
+        )
+        assertEquals(listOf(1, 2, 3, 4, 5), steps.map { it.seq })
+        assertEquals(listOf(null, "load", null, null, null), steps.map { it.reason })
+        assertEquals(listOf(null, null, "poll", null, null), steps.map { it.source })
+        steps.forEach {
+            assertEquals(telemetry.paymentsStarted.single().paymentId, it.paymentId)
+            assertEquals(SdkWidget.STANDALONE_3DS, it.widget)
+            assertEquals(chargeId, it.charge3dsId)
+            assertNull(it.terminalIndex)
+        }
+    }
+
+    @Test
+    fun `a step's reason and source are the enum's value, unknown for a missing or unrecognised string`() {
+        fun loaded(reason: String?) = Standalone3DSEvent.ChargeAuthChallengeLoadedEvent(
+            data = StandaloneChargeEventData(charge3dsId = chargeId, reason = reason)
+        )
+        fun completed(source: String?) = Standalone3DSEvent.ChargeAuthChallengeCompletedEvent(
+            data = StandaloneChargeEventData(charge3dsId = chargeId, source = source)
+        )
+        viewModel.startAttempt(TOKEN)
+        listOf(
+            loaded("load"), loaded("TIMEOUT"), loaded("<b>free text</b>"), loaded("unknown"), loaded(null),
+            completed("poll"), completed("Callback"), completed("free text"), completed(null),
+        ).forEach { viewModel.handleEventResult(Result.success(it)) }
+
+        val steps = telemetry.paymentSteps
+        assertEquals(
+            listOf("load", "timeout", "unknown", "unknown", "unknown"),
+            steps.filter { it.name == "challenge_loaded" }.map { it.reason }
+        )
+        assertEquals(
+            listOf("poll", "callback", "unknown", "unknown"),
+            steps.filter { it.name == "challenge_completed" }.map { it.source }
+        )
+    }
+
+    @Test
+    fun `the charge ID learned from the first event is on later steps`() {
+        val later = Standalone3DSEvent.ChargeAuthChallengeLoadedEvent(data = StandaloneChargeEventData(reason = "load"))
+        val other = Standalone3DSEvent.ChargeAuthInfoEvent(data = StandaloneChargeEventData(charge3dsId = "other-id"))
+        viewModel.startAttempt(TOKEN)
+        listOf(later, challengeEvent, later, other).forEach { viewModel.handleEventResult(Result.success(it)) }
+
+        assertEquals(listOf(null, chargeId, chargeId, chargeId), telemetry.paymentSteps.map { it.charge3dsId })
+    }
+
+    @Test
+    fun `the token's charge ID is on every step`() {
+        viewModel.startAttempt(TOKEN, charge3dsId = "token-charge-id")
+        listOf(challengeEvent, challengeLoadedEvent).forEach { viewModel.handleEventResult(Result.success(it)) }
+
+        assertEquals(listOf("token-charge-id", "token-charge-id"), telemetry.paymentSteps.map { it.charge3dsId })
+    }
+
+    @Test
+    fun `steps for a second token carry the second attempt's ID and restart at seq 1`() {
+        viewModel.startAttempt(TOKEN)
+        listOf(challengeEvent, challengeLoadedEvent).forEach { viewModel.handleEventResult(Result.success(it)) }
+        viewModel.startAttempt("3ds-token-2")
+        listOf(decoupledEvent, challengeCompletedEvent).forEach { viewModel.handleEventResult(Result.success(it)) }
+
+        val (first, second) = telemetry.paymentsStarted.map { it.paymentId }
+        assertEquals(listOf(first, first, second, second), telemetry.paymentSteps.map { it.paymentId })
+        assertEquals(listOf(1, 2, 1, 2), telemetry.paymentSteps.map { it.seq })
+    }
+
+    @Test
+    fun `final events and a mapping failure give no step`() {
+        viewModel.startAttempt(TOKEN)
+        listOf(successEvent, rejectEvent, errorEvent).forEach { viewModel.handleEventResult(Result.success(it)) }
+        viewModel.handleEventResult(Result.failure(Standalone3DSException.EventMappingException("synthetic")))
+
+        assertTrue(telemetry.paymentSteps.isEmpty())
+    }
+
+    @Test
+    fun `no step without a started attempt, and the states are the same with or without one`() = runTest {
+        val events = arrayOf(challengeEvent, challengeLoadedEvent, challengeCompletedEvent, successEvent)
+
+        val withoutAttempt = collectStates(*events)
+        assertTrue(telemetry.paymentSteps.isEmpty())
+        viewModel.startAttempt(TOKEN)
+        val withAttempt = collectStates(*events)
+
+        assertEquals(withoutAttempt, withAttempt)
+        assertEquals(3, telemetry.paymentSteps.size)
+    }
+
+    @Test
     fun `the widget rebuilds per token, starts its attempt from its launch effect, and the invalid token helper starts and fails one`() {
         val source = WidgetSourceScan.read("feature/threeDS/standalone/presentation/Standalone3DSWidget.kt")
         val launch = WidgetSourceScan.between(source, "LaunchedEffect(Unit) {", "viewModel.eventFlow.collect")

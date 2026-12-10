@@ -4,6 +4,7 @@ import com.paydock.core.data.util.DispatchersProvider
 import com.paydock.core.domain.error.exceptions.SdkException
 import com.paydock.core.extensions.safeCastAs
 import com.paydock.core.presentation.viewmodels.BaseViewModel
+import com.paydock.core.telemetry.PaymentStepTrail
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.core.telemetry.failPayment
 import com.paydock.core.telemetry.finishPayment
@@ -14,6 +15,8 @@ import com.paydock.feature.threeDS.standalone.domain.mapper.asProgress
 import com.paydock.feature.threeDS.standalone.domain.mapper.chargeIdProvider
 import com.paydock.feature.threeDS.standalone.domain.mapper.withAuthenticationFlow
 import com.paydock.feature.threeDS.standalone.domain.model.integration.Standalone3DSResult
+import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.ChallengeCompletedSource
+import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.ChallengeLoadedReason
 import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.Standalone3DSAuthenticationFlow
 import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.StandaloneEventType
 import com.paydock.feature.threeDS.standalone.domain.model.ui.Standalone3DSEvent
@@ -98,6 +101,8 @@ internal class Standalone3DSViewModel(
     /** The flow seen so far per charge ID, until its final result. Guarded by itself. */
     private val authenticationFlows = HashMap<String?, Standalone3DSAuthenticationFlow>()
 
+    val steps = PaymentStepTrail(telemetry, SdkWidget.STANDALONE_3DS)
+
     /**
      * Starts a payment attempt (§ 5.9) for each new 3DS token: the widget calls it from its launch effect. The same
      * token starts nothing, so a rotation or recomposition sends no second start. A new token, such as a retry on the
@@ -112,6 +117,7 @@ internal class Standalone3DSViewModel(
         chargeId = null
         rememberChargeId(charge3dsId)
         paymentId = telemetry.startPayment(SdkWidget.STANDALONE_3DS, chargeId)
+        steps.begin(paymentId)
     }
 
     /** Keeps [id] as the attempt's charge ID when none is known yet and [id] is not empty. */
@@ -168,6 +174,27 @@ internal class Standalone3DSViewModel(
         val result = event.asEntity()?.withTrackedFlow()
         result?.let { updateState(Standalone3DSUIState.Success(it)) }
         finishPaymentOn(event, result?.authenticationFlow)
+        progressStepOn(event)
+    }
+
+    private fun progressStepOn(event: Standalone3DSEvent) {
+        val name = when (event) {
+            is Standalone3DSEvent.ChargeAuthInfoEvent -> "auth_info"
+            is Standalone3DSEvent.ChargeAuthChallengeEvent -> "challenge_started"
+            is Standalone3DSEvent.ChargeAuthChallengeLoadedEvent -> "challenge_loaded"
+            is Standalone3DSEvent.ChargeAuthChallengeCompletedEvent -> "challenge_completed"
+            is Standalone3DSEvent.ChargeAuthDecoupledEvent -> "decoupled_started"
+            else -> return
+        }
+        steps.step(name) { step, _ ->
+            step.copy(
+                charge3dsId = chargeId,
+                reason = (event as? Standalone3DSEvent.ChargeAuthChallengeLoadedEvent)
+                    ?.let { ChallengeLoadedReason.fromValue(it.data.reason).name.lowercase() },
+                source = (event as? Standalone3DSEvent.ChargeAuthChallengeCompletedEvent)
+                    ?.let { ChallengeCompletedSource.fromValue(it.data.source).name.lowercase() },
+            )
+        }
     }
 
     /**
