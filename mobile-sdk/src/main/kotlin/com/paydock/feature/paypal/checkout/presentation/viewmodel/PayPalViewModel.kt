@@ -8,6 +8,8 @@ import com.paydock.core.domain.error.exceptions.PayPalException
 import com.paydock.core.domain.error.exceptions.SdkException
 import com.paydock.core.domain.error.extensions.mapApiException
 import com.paydock.core.extensions.safeCastAs
+import com.paydock.core.telemetry.PaymentStepTrail
+import com.paydock.core.telemetry.SdkErrorFacts
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.core.telemetry.failPaymentWhileActive
 import com.paydock.core.telemetry.finishPaymentWhileActive
@@ -34,6 +36,7 @@ import com.paydock.telemetry.Telemetry
 import com.paydock.telemetry.TelemetryEvent
 import com.paypal.android.paypalwebpayments.PayPalWebCheckoutFundingSource
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -84,6 +87,8 @@ internal class PayPalViewModel(
      */
     @Volatile
     private var paymentId: String? = null
+
+    val steps = PaymentStepTrail(telemetry, SdkWidget.PAYPAL)
     //endregion
 
     //region Overridden Methods
@@ -142,6 +147,7 @@ internal class PayPalViewModel(
                     return
                 }
                 getPayPalClientId(orderId)
+                steps.step("order_created")
             },
             onFailure = { throwable ->
                 val failure = throwable.mapApiException(PayPalException.FetchingUrlException::class)
@@ -241,6 +247,7 @@ internal class PayPalViewModel(
         val token = getWalletToken()
         if (token != null) {
             captureWalletTransaction(token, request)
+            steps.step("capture_started")
         } else {
             // Wallet token was lost during process death - treat as error for proper user feedback
             val failure = PayPalException.InitialisationWalletTokenException(
@@ -267,6 +274,7 @@ internal class PayPalViewModel(
     ) {
         setLoadingState()
         paymentId = telemetry.startPayment(SdkWidget.PAYPAL)
+        steps.begin(paymentId)
         // Use the callback to obtain the token asynchronously
         tokenRequest.invoke { tokenResult ->
             tokenResult.onSuccess { result ->
@@ -275,6 +283,7 @@ internal class PayPalViewModel(
                     walletToken = result.token,
                     requestShipping = config.requestShipping
                 )
+                steps.step("wallet_token_received")
             }.onFailure { throwable ->
                 updateUiState(
                     PayPalCheckoutUIState.Error(
@@ -287,6 +296,10 @@ internal class PayPalViewModel(
                     TelemetryEvent.PaymentOutcome.ERROR,
                     errorCode = PayPalException.InitialisationWalletTokenException::class.simpleName
                 )
+                val code = PayPalException.InitialisationWalletTokenException::class.simpleName
+                steps.step("widget_failed", terminal = true, active = viewModelScope.isActive) { event, _ ->
+                    event.copy(errorCode = code)
+                }
             }
         }
     }
@@ -317,6 +330,10 @@ internal class PayPalViewModel(
      * @param error The error the merchant gets, or null when it gets nothing.
      */
     fun failAttempt(error: Throwable? = null) {
+        steps.step("widget_failed", terminal = true, active = viewModelScope.isActive) { event, _ ->
+            val api = error?.let { SdkErrorFacts.apiError(it, null) }
+            event.copy(errorCode = error?.let(SdkErrorFacts::code), apiStatus = api?.status, apiErrorCode = api?.code)
+        }
         if (paymentId == null) return
         finishAttempt(TelemetryEvent.PaymentOutcome.ERROR, error = error)
     }
@@ -348,6 +365,7 @@ internal class PayPalViewModel(
         error: Throwable? = null,
         errorCode: String? = null,
     ) {
+        steps.markEnded()
         val id = paymentId ?: return
         paymentId = null
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {

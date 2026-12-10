@@ -7,6 +7,7 @@ import com.paydock.core.BaseKoinUnitTest
 import com.paydock.core.MobileSDKTestConstants
 import com.paydock.core.data.util.DispatchersProvider
 import com.paydock.core.domain.error.exceptions.PayPalException
+import com.paydock.core.network.dto.error.ApiError
 import com.paydock.core.network.dto.error.ApiErrorResponse
 import com.paydock.core.network.dto.error.ErrorSummary
 import com.paydock.core.network.exceptions.ApiException
@@ -816,4 +817,178 @@ internal class PayPalViewModelTest : BaseKoinUnitTest() {
     }
 
     // endregion
+
+    private fun apiFailureWithCode(status: HttpStatusCode, code: String) = ApiException(
+        error = ApiErrorResponse(
+            status = status.value,
+            error = ApiError(message = MobileSDKTestConstants.Errors.MOCK_GENERAL_ERROR, code = code),
+            summary = ErrorSummary(code = "summary", message = MobileSDKTestConstants.Errors.MOCK_GENERAL_ERROR)
+        )
+    )
+
+    private fun failedSteps() = telemetry.paymentSteps.filter { it.name == "widget_failed" }
+
+    private fun capture() = viewModel.captureWalletTransaction(
+        MobileSDKTestConstants.PayPal.MOCK_PAYMENT_METHOD_ID,
+        MobileSDKTestConstants.PayPal.MOCK_PAYER_ID
+    )
+
+    @Test
+    fun `the success path gives its three steps in order with the start's ID and nothing after the finish`() = runTest {
+        val response =
+            readResourceFile("wallet/success_capture_wallet_response.json").convertToDataClass<CaptureChargeResponse>()
+        coEvery { getWalletCallbackUseCase(any(), any()) } returns
+            Result.success(walletCallbackWithOrderId(MobileSDKTestConstants.PayPal.MOCK_ORDER_ID))
+        coEvery { getPayPalClientIdUseCase(any(), any()) } returns
+            Result.success(MobileSDKTestConstants.PayPalVault.MOCK_CLIENT_ID)
+        coEvery { captureWalletChargeUseCase(any(), any()) } returns Result.success(response.asEntity())
+
+        viewModel.handlePayPalButtonClick(config = widgetConfig) { callback ->
+            callback(Result.success(WalletTokenResult(MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN)))
+        }
+        viewModel.uiState.first { it is PayPalCheckoutUIState.LaunchIntent }
+        assertEquals(false, viewModel.steps.ended)
+        capture()
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Success }
+
+        val steps = telemetry.paymentSteps
+        assertEquals(listOf("wallet_token_received", "order_created", "capture_started"), steps.map { it.name })
+        assertEquals(listOf(1, 2, 3), steps.map { it.seq })
+        assertTrue(steps.all { it.paymentId == telemetry.paymentsStarted.single().paymentId })
+        assertTrue(steps.all { it.widget == SdkWidget.PAYPAL && it.terminalIndex == null && it.errorCode == null })
+        assertSame(finished(), telemetry.events.last())
+        assertTrue(viewModel.steps.ended)
+    }
+
+    @Test
+    fun `each failure path gives one widget_failed with its code, the API ones with status and API code`() = runTest {
+        coEvery { getWalletCallbackUseCase(any(), any()) } returns Result.success(walletCallbackWithOrderId(null))
+        tap()
+        viewModel.getWalletCallback(walletToken = MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN, requestShipping = true)
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Error }
+        coEvery { getWalletCallbackUseCase(any(), any()) } returns
+            Result.failure(apiFailureWithCode(HttpStatusCode.BadRequest, "callback_error"))
+        viewModel.resetResultState()
+        tap()
+        viewModel.getWalletCallback(walletToken = MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN, requestShipping = true)
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Error }
+        coEvery { getWalletCallbackUseCase(any(), any()) } returns
+            Result.success(walletCallbackWithOrderId(MobileSDKTestConstants.PayPal.MOCK_ORDER_ID))
+        coEvery { getPayPalClientIdUseCase(any(), any()) } returns
+            Result.failure(apiFailureWithCode(HttpStatusCode.InternalServerError, "gateway_client_id"))
+        viewModel.resetResultState()
+        tap()
+        viewModel.getWalletCallback(walletToken = MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN, requestShipping = true)
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Error }
+        coEvery { captureWalletChargeUseCase(any(), any()) } returns
+            Result.failure(apiFailureWithCode(HttpStatusCode.UnprocessableEntity, "capture_error"))
+        viewModel.resetResultState()
+        tap()
+        viewModel.setWalletToken(MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN)
+        capture()
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Error }
+        viewModel.resetResultState()
+        tap()
+        capture()
+        viewModel.handlePayPalButtonClick(config = widgetConfig) { it(Result.failure(IllegalStateException())) }
+
+        val failed = failedSteps()
+        assertEquals(
+            listOf(
+                Triple("ConfigurationException", null, null),
+                Triple("FetchingUrlException", 400, "callback_error"),
+                Triple("GetPayPalClientIdException", 500, "gateway_client_id"),
+                Triple("CapturingChargeException", 422, "capture_error"),
+                Triple("InitialisationWalletTokenException", null, null),
+                Triple("InitialisationWalletTokenException", null, null),
+            ),
+            failed.map { Triple(it.errorCode, it.apiStatus, it.apiErrorCode) }
+        )
+        assertTrue(failed.all { it.terminalIndex == 1 })
+        assertEquals(telemetry.paymentsStarted.map { it.paymentId }, failed.map { it.paymentId })
+        assertEquals(telemetry.paymentsFinished.map { it.errorCode }, failed.map { it.errorCode })
+        assertEquals(
+            listOf("order_created", "widget_failed", "capture_started", "widget_failed", "widget_failed", "widget_failed"),
+            telemetry.paymentSteps.drop(2).map { it.name }
+        )
+    }
+
+    @Test
+    fun `a failAttempt with no error gives widget_failed with no code and a cancel gives no step`() {
+        tap()
+        viewModel.failAttempt()
+        tap()
+        viewModel.cancelAttempt()
+
+        val failed = telemetry.paymentSteps.single()
+        assertEquals("widget_failed", failed.name)
+        assertEquals(telemetry.paymentsStarted.first().paymentId, failed.paymentId)
+        assertEquals(1, failed.seq)
+        assertEquals(1, failed.terminalIndex)
+        assertNull(failed.errorCode)
+        assertNull(failed.apiStatus)
+        assertNull(failed.apiErrorCode)
+        assertEquals(2, telemetry.paymentsFinished.size)
+    }
+
+    @Test
+    fun `a second failure after the first end gives terminal_index 2 and no second finish`() {
+        tap()
+        viewModel.failAttempt()
+        viewModel.failAttempt(PayPalException.PayPalSDKException(code = -1, description = "synthetic"))
+
+        assertEquals(listOf(1, 2), failedSteps().map { it.terminalIndex })
+        assertEquals(listOf(1, 2), failedSteps().map { it.seq })
+        assertEquals(listOf(null, "PayPalSDKException"), failedSteps().map { it.errorCode })
+        assertNull(finished().errorCode)
+    }
+
+    @Test
+    fun `a failure after a cancel gives widget_failed with terminal_index 1 and no second finish`() {
+        tap()
+        viewModel.cancelAttempt()
+        viewModel.failAttempt()
+
+        assertEquals(1, failedSteps().single().terminalIndex)
+        assertEquals(TelemetryEvent.PaymentOutcome.CANCELLED, finished().outcome)
+    }
+
+    @Test
+    fun `with the view model cleared widget_failed is not sent`() {
+        tap()
+        viewModel.viewModelScope.cancel()
+        viewModel.failAttempt()
+        viewModel.failAttempt(PayPalException.PayPalSDKException(code = -1, description = "synthetic"))
+        viewModel.handlePayPalButtonClick(config = widgetConfig) { it(Result.failure(IllegalStateException())) }
+
+        assertTrue(telemetry.paymentSteps.isEmpty())
+        assertTrue(telemetry.paymentsFinished.isEmpty())
+    }
+
+    @Test
+    fun `after a success and after a cancel the trail is ended`() = runTest {
+        val response =
+            readResourceFile("wallet/success_capture_wallet_response.json").convertToDataClass<CaptureChargeResponse>()
+        coEvery { captureWalletChargeUseCase(any(), any()) } returns Result.success(response.asEntity())
+
+        tap()
+        assertEquals(false, viewModel.steps.ended)
+        viewModel.cancelAttempt()
+        assertTrue(viewModel.steps.ended)
+        tap()
+        assertEquals(false, viewModel.steps.ended)
+        capture()
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Success }
+        assertTrue(viewModel.steps.ended)
+        assertEquals(listOf("capture_started"), telemetry.paymentSteps.map { it.name })
+    }
+
+    @Test
+    fun `a failure before the tap gives no step`() {
+        viewModel.failAttempt()
+        viewModel.resetResultState()
+        capture()
+
+        assertTrue(telemetry.paymentSteps.isEmpty())
+    }
 }
