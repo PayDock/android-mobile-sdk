@@ -31,6 +31,7 @@ import com.paydock.core.presentation.extensions.getStatusExtra
 import com.paydock.core.presentation.ui.previews.SdkLightDarkPreviews
 import com.paydock.core.presentation.util.WidgetEventDelegate
 import com.paydock.core.presentation.util.WidgetLoadingDelegate
+import com.paydock.core.telemetry.ReportPaymentLifecycle
 import com.paydock.core.telemetry.ReportWidgetOpened
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.designsystems.components.button.ButtonAppearanceDefaults
@@ -40,6 +41,8 @@ import com.paydock.designsystems.components.loader.SdkLoader
 import com.paydock.feature.paypal.checkout.domain.model.integration.PayPalWidgetConfig
 import com.paydock.feature.paypal.checkout.presentation.state.PayPalCheckoutUIState
 import com.paydock.feature.paypal.checkout.presentation.utils.CancellationStatus
+import com.paydock.feature.paypal.checkout.presentation.utils.approvalResult
+import com.paydock.feature.paypal.checkout.presentation.utils.approvalStarted
 import com.paydock.feature.paypal.checkout.presentation.utils.getCancellationStatusExtra
 import com.paydock.feature.paypal.checkout.presentation.utils.getPayerIdExtra
 import com.paydock.feature.paypal.checkout.presentation.utils.getPaymentMethodIdExtra
@@ -123,6 +126,7 @@ fun PayPalWidget(
             completion
         )
     }
+    ReportPaymentLifecycle(viewModel.steps)
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         AndroidView(
@@ -286,6 +290,7 @@ private fun handlePayPalResult(
     viewModel: PayPalViewModel,
     completion: (Result<ChargeResponse>) -> Unit,
 ) {
+    viewModel.steps.approvalResult(result.resultCode, result.data)
     result.data?.let { data ->
         when (result.resultCode) {
             // Success: directly proceed to capture using paymentMethodId and payerId
@@ -377,6 +382,7 @@ private fun handleUIState(
                 .putOrderIdExtra(orderId)
                 .putFundingSourceExtra(viewModel.getFundingSource())
             resolvePaymentForResult.launch(intent)
+            viewModel.steps.approvalStarted()
         }
 
         // Handle success state, notify the loading delegate, and complete the transaction with success

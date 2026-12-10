@@ -1,5 +1,7 @@
 package com.paydock.feature.paypal.checkout.presentation.viewmodels
 
+import android.app.Activity
+import android.content.Intent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
@@ -18,6 +20,8 @@ import com.paydock.core.telemetry.WidgetSourceScan
 import com.paydock.core.utils.MainDispatcherRule
 import com.paydock.feature.paypal.checkout.domain.model.integration.PayPalWidgetConfig
 import com.paydock.feature.paypal.checkout.presentation.state.PayPalCheckoutUIState
+import com.paydock.feature.paypal.checkout.presentation.utils.approvalResult
+import com.paydock.feature.paypal.checkout.presentation.utils.approvalStarted
 import com.paydock.feature.paypal.checkout.presentation.viewmodel.PayPalViewModel
 import com.paydock.feature.paypal.core.domain.usecase.GetPayPalClientIdUseCase
 import com.paydock.feature.wallet.data.dto.CaptureChargeResponse
@@ -34,6 +38,7 @@ import com.paypal.android.paypalwebpayments.PayPalWebCheckoutFundingSource
 import io.ktor.http.HttpStatusCode
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNotNull
@@ -990,5 +995,99 @@ internal class PayPalViewModelTest : BaseKoinUnitTest() {
         capture()
 
         assertTrue(telemetry.paymentSteps.isEmpty())
+    }
+
+    private fun resultData(
+        paymentMethodId: String? = null,
+        payerId: String? = null,
+        cancellation: String? = null,
+        status: Int = -1,
+    ) = mockk<Intent> {
+        every { getStringExtra(any()) } returns null
+        every { getStringExtra("PAYPAL_PAYMENT_METHOD_ID") } returns paymentMethodId
+        every { getStringExtra("PAYPAL_PAYER_ID") } returns payerId
+        every { getStringExtra("PAYPAL_CANCELLATION_STATUS") } returns cancellation
+        every { getIntExtra(any(), any()) } returns status
+    }
+
+    @Test
+    fun `an approved result gives approval_finished before capture_started`() = runTest {
+        val response =
+            readResourceFile("wallet/success_capture_wallet_response.json").convertToDataClass<CaptureChargeResponse>()
+        coEvery { captureWalletChargeUseCase(any(), any()) } returns Result.success(response.asEntity())
+
+        tap()
+        viewModel.steps.approvalStarted()
+        viewModel.steps.approvalResult(Activity.RESULT_OK, resultData(paymentMethodId = "method", payerId = "payer"))
+        capture()
+        viewModel.uiState.first { it is PayPalCheckoutUIState.Success }
+
+        assertEquals(
+            listOf("approval_started", "approval_finished", "capture_started"),
+            telemetry.paymentSteps.map { it.name }
+        )
+        assertEquals(listOf(1, 2, 3), telemetry.paymentSteps.map { it.seq })
+        assertSame(finished(), telemetry.events.last())
+    }
+
+    @Test
+    fun `a PayPal SDK error gives approval_failed before widget_failed and the finish`() {
+        val failure = PayPalException.PayPalSDKException(code = 7, description = "synthetic")
+
+        tap()
+        viewModel.steps.approvalStarted()
+        viewModel.steps.approvalResult(Activity.RESULT_CANCELED, resultData(status = 7))
+        viewModel.failAttempt(failure)
+
+        val steps = telemetry.paymentSteps
+        assertEquals(listOf("approval_started", "approval_failed", "widget_failed"), steps.map { it.name })
+        assertEquals(listOf(null, "sdk_error", null), steps.map { it.reason })
+        assertEquals(listOf(null, 7, null), steps.map { it.payPalErrorCode })
+        assertEquals(listOf(null, null, 1), steps.map { it.terminalIndex })
+        assertEquals(listOf(null, null, "PayPalSDKException"), steps.map { it.errorCode })
+        assertSame(finished(), telemetry.events.last())
+    }
+
+    @Test
+    fun `a result with no data gives approval_failed before widget_failed and the finish`() {
+        tap()
+        viewModel.steps.approvalStarted()
+        viewModel.steps.approvalResult(Activity.RESULT_OK, null)
+        viewModel.failAttempt()
+
+        val steps = telemetry.paymentSteps
+        assertEquals(listOf("approval_started", "approval_failed", "widget_failed"), steps.map { it.name })
+        assertEquals(listOf(null, "no_data", null), steps.map { it.reason })
+        assertSame(finished(), telemetry.events.last())
+    }
+
+    @Test
+    fun `a shopper cancel gives no result step and the cancelled finish`() {
+        tap()
+        viewModel.steps.approvalStarted()
+        viewModel.steps.approvalResult(Activity.RESULT_CANCELED, resultData(cancellation = "USER_INITIATED"))
+        viewModel.cancelAttempt()
+
+        assertEquals(listOf("approval_started"), telemetry.paymentSteps.map { it.name })
+        assertEquals(TelemetryEvent.PaymentOutcome.CANCELLED, finished().outcome)
+        assertSame(finished(), telemetry.events.last())
+    }
+
+    @Test
+    fun `the widget reports each approval step once and the result before the handler's existing statements`() {
+        val source = WidgetSourceScan.read("feature/paypal/checkout/presentation/PayPalWidget.kt")
+        val handler = WidgetSourceScan.function(source, "handlePayPalResult")
+
+        assertEquals(1, WidgetSourceScan.count(source, "steps.approvalStarted()"))
+        assertEquals(1, WidgetSourceScan.count(source, "steps.approvalResult("))
+        assertEquals(1, WidgetSourceScan.count(source, "ReportPaymentLifecycle(viewModel.steps)"))
+        val result = handler.indexOf("steps.approvalResult(")
+        assertTrue(result >= 0)
+        assertTrue(result < handler.indexOf("result.data?.let"))
+        assertTrue(result < handler.indexOf("viewModel.failAttempt("))
+        assertTrue(result < handler.indexOf("viewModel.captureWalletTransaction("))
+        val launch = source.indexOf("resolvePaymentForResult.launch(intent)")
+        assertTrue(launch >= 0)
+        assertTrue(launch < source.indexOf("steps.approvalStarted()"))
     }
 }
