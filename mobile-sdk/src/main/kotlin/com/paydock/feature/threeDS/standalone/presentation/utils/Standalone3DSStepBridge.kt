@@ -17,6 +17,10 @@ internal class Standalone3DSStepBridge(
         runCatching {
             val json = Json.parseToJsonElement(message ?: return) as JsonObject
             val name = json.text("step")?.takeIf { it in STEPS } ?: return
+            val errorCode = json.text("errorCode")?.takeIf { name == ERROR_DETAIL && CODE.matches(it) }
+            val processCode = json.text("processCode")?.takeIf { name == ERROR_DETAIL && CODE.matches(it) }
+            val errorMessage = json.errorMessage().takeIf { name == ERROR_DETAIL }
+            if (name == ERROR_DETAIL && listOfNotNull(errorCode, processCode, errorMessage).isEmpty()) return
             steps.step(name) { event, _ ->
                 event.copy(
                     charge3dsId = charge3dsId,
@@ -24,8 +28,9 @@ internal class Standalone3DSStepBridge(
                     errorName = json.errorName().takeIf { name == LOAD_FAILED },
                     pageId = json.text("pageId")?.takeIf(UUID::matches),
                     clientSdkVersion = json.text("version")?.takeIf { name == CLIENT_SDK_LOADED && VERSION.matches(it) },
-                    threeDSErrorCode = json.text("errorCode")?.takeIf { name == ERROR_DETAIL && CODE.matches(it) },
-                    threeDSProcessCode = json.text("processCode")?.takeIf { name == ERROR_DETAIL && CODE.matches(it) },
+                    threeDSErrorCode = errorCode,
+                    threeDSProcessCode = processCode,
+                    threeDSErrorMessage = errorMessage,
                 )
             }
         }
@@ -38,11 +43,14 @@ internal class Standalone3DSStepBridge(
 
     private fun JsonObject.errorName(): String = text("errorName")?.takeIf { it in ERROR_NAMES } ?: "other"
 
+    private fun JsonObject.errorMessage(): String? = text("message")?.trim()?.take(MAX_MESSAGE_LENGTH)?.ifEmpty { null }
+
     private companion object {
         const val CLIENT_SDK_LOADED = "client_sdk_loaded"
         const val LOAD_FAILED = "load_failed"
         const val ERROR_DETAIL = "error_detail"
         const val MAX_DURATION_MS = 600_000L
+        const val MAX_MESSAGE_LENGTH = 200
         val STEPS = setOf("page_html_loaded", CLIENT_SDK_LOADED, "load_called", LOAD_FAILED, ERROR_DETAIL)
         val ERROR_NAMES = setOf("TypeError", "ReferenceError", "SyntaxError", "RangeError", "Error")
         val UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")

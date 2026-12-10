@@ -130,7 +130,7 @@ internal class HtmlWidgetBuilderTest {
             assertTrue(block.endsWith("} catch (e) {}"))
             assertTrue(block.lines().drop(1).dropLast(1).all { it.startsWith(" ") })
             assertFalse(block.contains("postMessage"))
-            assertFalse(block.contains(".message"))
+            assertEquals(block == stepBlocks().last(), block.contains(".message"))
             assertFalse(block.contains("filename"))
             assertFalse(block.contains("preventDefault"))
             assertFalse(block.contains("</script"))
@@ -141,13 +141,14 @@ internal class HtmlWidgetBuilderTest {
     }
 
     @Test
-    fun `the step blocks post their four steps with the page ID and an integer duration`() {
+    fun `the step blocks post their five steps with the page ID and an integer duration`() {
         val (first, second, third) = stepBlocks()
         val steps = Regex("""step: "([a-z_]+)"""")
 
         assertEquals(listOf("page_html_loaded"), steps.findAll(first).map { it.groupValues[1] }.toList())
         assertEquals(listOf("client_sdk_loaded"), steps.findAll(second).map { it.groupValues[1] }.toList())
-        assertEquals(listOf("load_failed", "load_called"), steps.findAll(third).map { it.groupValues[1] }.toList())
+        val thirdSteps = steps.findAll(third).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("load_failed", "load_called", "error_detail"), thirdSteps)
         stepBlocks().forEach { block ->
             assertEquals(steps.findAll(block).count(), Regex("pageId: window.mobileSdkStepPage.id").findAll(block).count())
         }
@@ -158,6 +159,46 @@ internal class HtmlWidgetBuilderTest {
         assertTrue(third.contains("errorName: window.mobileSdkStepPage.errorName"))
         assertTrue(third.indexOf("errorName !== null") in 0 until third.indexOf("load_failed"))
         assertTrue(third.indexOf("typeof widget !== \"undefined\"") in third.indexOf("load_failed") until third.indexOf("load_called"))
+    }
+
+    @Test
+    fun `the standalone 3DS page holds a second error listener after the inline script, inside a try`() {
+        val html = HtmlWidgetBuilder.createHtml(standaloneConfig())
+        val inlineEnd = html.indexOf("</script>", html.indexOf("widget.load();"))
+        val listeners = Regex("""widget\.on\("error"""").findAll(html).map { it.range.first }.toList()
+        val listener = html.substring(listeners.single(), html.indexOf("</script>", listeners.single()))
+
+        assertTrue(html.contains("watchEvent(\"error\");"))
+        assertTrue(inlineEnd < listeners.single())
+        assertTrue(Regex("""^widget\.on\("error", function \(data\) \{\s*try \{""").containsMatchIn(listener))
+        assertTrue(Regex("""\} catch \(e\) \{\}\s*\}\);""").containsMatchIn(listener))
+        assertEquals(1, Regex("""postStep\(""").findAll(listener).count())
+        assertTrue(listener.indexOf("step: \"error_detail\"") in 0 until listener.indexOf("postStep("))
+        assertTrue(listener.indexOf("typeof widget !== \"undefined\"") < 0)
+        assertFalse(listener.contains("postMessage") || listener.contains("mapEventData"))
+    }
+
+    @Test
+    fun `the second error listener reads the codes and the message with their fallbacks, strings only`() {
+        val third = stepBlocks().last()
+        val listener = third.substring(third.indexOf("widget.on(\"error\""))
+
+        assertTrue(listener.contains("data.error"))
+        listOf(
+            "error.error_code" to "error.code",
+            "error.process_error_code" to "gateway.gateway_specific_code",
+            "error.error_description" to "error.message",
+        ).forEach { (first, fallback) ->
+            assertTrue(listener.contains("typeof $first === \"string\""), first)
+            assertTrue(listener.indexOf(first) in 0 until listener.indexOf(fallback), fallback)
+        }
+        assertTrue(listener.contains("error.details.messages[0]"))
+        listOf("errorCode", "processCode", "message").forEach {
+            assertTrue(Regex("""if \(typeof $it === "string"\) \{\s*detail\.$it = $it;""").containsMatchIn(listener), it)
+        }
+        assertTrue(listener.contains("if (detail.errorCode || detail.processCode || detail.message) {"))
+        assertFalse(listener.contains("gateway_specific_description"))
+        assertFalse(Regex("""\.description\b""").containsMatchIn(listener))
     }
 
     @Test

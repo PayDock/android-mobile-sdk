@@ -85,6 +85,7 @@ internal object Allowlist {
         "paydock.3ds.status" to AttributeValue.Str::class,
         "paydock.3ds.error.code" to AttributeValue.Str::class,
         "paydock.3ds.error.process_code" to AttributeValue.Str::class,
+        "paydock.3ds.error.message" to AttributeValue.Str::class,
         "paydock.app.in_background" to AttributeValue.Bool::class,
         "paydock.webview.did_crash" to AttributeValue.Bool::class,
         "paydock.paypal.error.code" to AttributeValue.Num::class,

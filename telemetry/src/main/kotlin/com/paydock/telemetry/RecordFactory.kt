@@ -134,6 +134,7 @@ internal object RecordFactory {
         values.putText("paydock.3ds.status", event.threeDSStatus)
         values.putText("paydock.3ds.error.code", event.threeDSErrorCode)
         values.putText("paydock.3ds.error.process_code", event.threeDSProcessCode)
+        values.putText("paydock.3ds.error.message", event.threeDSErrorMessage)
         values.putFlag("paydock.app.in_background", event.inBackground)
         values.putFlag("paydock.webview.did_crash", event.didCrash)
         values.putNumber("paydock.paypal.error.code", event.payPalErrorCode)

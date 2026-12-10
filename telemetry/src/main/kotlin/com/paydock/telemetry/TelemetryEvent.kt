@@ -89,6 +89,7 @@ internal sealed interface TelemetryEvent {
         val threeDSStatus: String? = null,
         val threeDSErrorCode: String? = null,
         val threeDSProcessCode: String? = null,
+        val threeDSErrorMessage: String? = null,
         val inBackground: Boolean? = null,
         val didCrash: Boolean? = null,
         val payPalErrorCode: Int? = null,

@@ -54,6 +54,31 @@ internal val standalone3DSStepScripts = WidgetStepScripts(
                 } else if (typeof widget !== "undefined") {
                     $BRIDGE.postStep(JSON.stringify({ step: "load_called", pageId: $PAGE.id }));
                 }
+                if (typeof widget !== "undefined") {
+                    widget.on("error", function (data) {
+                        try {
+                            var error = (data && data.error) || {};
+                            var gateway = (error.details && error.details.messages && error.details.messages[0]) || {};
+                            var errorCode = typeof error.error_code === "string" ? error.error_code : error.code;
+                            var processCode = typeof error.process_error_code === "string"
+                                ? error.process_error_code : gateway.gateway_specific_code;
+                            var message = typeof error.error_description === "string" ? error.error_description : error.message;
+                            var detail = { step: "error_detail", pageId: $PAGE.id };
+                            if (typeof errorCode === "string") {
+                                detail.errorCode = errorCode;
+                            }
+                            if (typeof processCode === "string") {
+                                detail.processCode = processCode;
+                            }
+                            if (typeof message === "string") {
+                                detail.message = message;
+                            }
+                            if (detail.errorCode || detail.processCode || detail.message) {
+                                $BRIDGE.postStep(JSON.stringify(detail));
+                            }
+                        } catch (e) {}
+                    });
+                }
             }
         } catch (e) {}
     """.trimIndent(),

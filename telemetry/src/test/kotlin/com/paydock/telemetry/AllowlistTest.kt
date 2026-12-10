@@ -280,8 +280,8 @@ internal class AllowlistTest {
         val kept = filtered(fullStep())
 
         val keys = kept.attributes.map { it.key }
-        assertEquals(31, keys.size)
-        assertTrue(keys.containsAll(Allowlist.RECORD_KEYS.keys.toList().takeLast(18)))
+        assertEquals(32, keys.size)
+        assertTrue(keys.containsAll(Allowlist.RECORD_KEYS.keys.toList().takeLast(19)))
         assertBodyIsClean(kept)
     }
 
@@ -305,6 +305,8 @@ internal class AllowlistTest {
             "paydock.3ds.error.code" to fullStep().copy(threeDSErrorCode = "a".repeat(65)),
             "paydock.3ds.error.code" to fullStep().copy(threeDSErrorCode = cardNumber),
             "paydock.3ds.error.process_code" to fullStep().copy(threeDSProcessCode = "see $url"),
+            "paydock.3ds.error.message" to fullStep().copy(threeDSErrorMessage = "Not authenticated: $EMAIL"),
+            "paydock.3ds.error.message" to fullStep().copy(threeDSErrorMessage = "card $cardNumber declined"),
             "paydock.step.error_name" to fullStep().copy(errorName = url),
             "paydock.step.error_name" to fullStep().copy(errorName = "Type Error"),
             "paydock.page.id" to fullStep().copy(pageId = "page-1"),
@@ -495,18 +497,19 @@ internal class AllowlistTest {
     @Test
     fun keys_matchTheSpecLists() {
         assertEquals(RESOURCE_TYPES.keys.toList(), Allowlist.RESOURCE_KEYS)
-        assertEquals(53, Allowlist.RECORD_KEYS.size)
+        assertEquals(54, Allowlist.RECORD_KEYS.size)
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.dropped.count"])
         assertEquals(
             listOf(
                 "paydock.3ds.error.code",
                 "paydock.3ds.error.process_code",
+                "paydock.3ds.error.message",
                 "paydock.app.in_background",
                 "paydock.webview.did_crash",
                 "paydock.paypal.error.code",
                 "paydock.paypal.error.domain"
             ),
-            Allowlist.RECORD_KEYS.keys.toList().takeLast(6)
+            Allowlist.RECORD_KEYS.keys.toList().takeLast(7)
         )
         assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.3ds.charge_id"])
         assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.3ds.flow"])
@@ -532,12 +535,13 @@ internal class AllowlistTest {
                 "paydock.3ds.status" to Str::class,
                 "paydock.3ds.error.code" to Str::class,
                 "paydock.3ds.error.process_code" to Str::class,
+                "paydock.3ds.error.message" to Str::class,
                 "paydock.app.in_background" to Bool::class,
                 "paydock.webview.did_crash" to Bool::class,
                 "paydock.paypal.error.code" to Num::class,
                 "paydock.paypal.error.domain" to Str::class
             ),
-            Allowlist.RECORD_KEYS.entries.toList().takeLast(18).map { it.key to it.value }
+            Allowlist.RECORD_KEYS.entries.toList().takeLast(19).map { it.key to it.value }
         )
         assertEquals(Bool::class, Allowlist.RECORD_KEYS["paydock.exception.in_sdk"])
         assertEquals(Str::class, Allowlist.RECORD_KEYS[SendStamp.OCCURRED_AT])
@@ -629,6 +633,7 @@ internal class AllowlistTest {
         threeDSStatus = "error",
         threeDSErrorCode = "invalid_transaction",
         threeDSProcessCode = "ACS-101.2",
+        threeDSErrorMessage = "Not authenticated",
         inBackground = true,
         didCrash = false,
         payPalErrorCode = 3,
