@@ -40,6 +40,7 @@ import com.paydock.feature.threeDS.standalone.presentation.ui.StandaloneThreeDSW
 import com.paydock.feature.threeDS.standalone.presentation.ui.StandaloneThreeDSWidgetAppearanceDefaults
 import com.paydock.feature.threeDS.standalone.presentation.utils.Standalone3DSJSBridge
 import com.paydock.feature.threeDS.standalone.presentation.utils.Standalone3DSLoadingController
+import com.paydock.feature.threeDS.standalone.presentation.utils.Standalone3DSStepBridge
 import com.paydock.feature.threeDS.standalone.presentation.viewmodels.Standalone3DSViewModel
 import org.koin.androidx.compose.koinViewModel
 
@@ -158,6 +159,7 @@ private fun Standalone3DSContent(
             onUnknownEvent = { unknownEvent -> viewModel.reportWidgetError(unknownEvent) },
         )
     }
+    val stepBridge = remember { Standalone3DSStepBridge(viewModel.steps, charge3dsId) }
 
     Box(
         modifier = modifier
@@ -167,6 +169,7 @@ private fun Standalone3DSContent(
             webUrl = MobileSDKConstants.DEFAULT_WEB_URL,
             data = htmlString,
             jsBridge = jsBridge,
+            stepBridge = stepBridge,
             // The page can't progress without the Client SDK script, so a network or HTTP error on it ends the flow.
             criticalResourceUrls = setOf(widgetConfig.jsLibraryUrl),
             // So does a missing Client SDK (the page's clientSdkLoadFailed report), e.g. an HTML page served instead.

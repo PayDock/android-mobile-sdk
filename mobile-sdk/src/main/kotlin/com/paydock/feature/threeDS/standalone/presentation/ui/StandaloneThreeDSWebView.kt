@@ -76,6 +76,7 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
     webUrl: String,
     data: String? = null,
     jsBridge: SdkJSBridge<T>? = null,
+    stepBridge: Any? = null,
     onCloseRequested: () -> Unit = {},
     openTargetBlankInSameWebView: Boolean = false,
     criticalResourceUrls: Set<String> = emptySet(),
@@ -215,6 +216,7 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
                         MobileSDKConstants.JS_BRIDGE_NAME
                     )
                 }
+                stepBridge?.let { webView.addJavascriptInterface(it, MobileSDKConstants.JS_STEP_BRIDGE_NAME) }
             },
             onDispose = { webView ->
                 if (rendererGone) webView.destroy()
