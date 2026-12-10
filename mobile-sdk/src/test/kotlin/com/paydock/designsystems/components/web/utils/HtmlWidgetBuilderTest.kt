@@ -105,6 +105,78 @@ internal class HtmlWidgetBuilderTest {
         }
     }
 
+    @Test
+    fun `the standalone 3DS page holds the three step blocks in order around the unchanged scripts`() {
+        val html = HtmlWidgetBuilder.createHtml(standaloneConfig())
+        val (first, second, third) = stepBlocks().map { html.indexOf("<script>$it</script>") }
+        val container = html.indexOf("<div id=\"widgetContainer\">")
+        val guard = html.indexOf("function onClientSdkLoadFailed()")
+        val scriptTag = html.indexOf("<script src=\"$JS_LIBRARY_URL\" onerror=\"onClientSdkLoadFailed()\"></script>")
+        val globalCheck = html.indexOf("if (typeof window.paydock === \"undefined\") {")
+        val inlineEnd = html.indexOf("</script>", html.indexOf("widget.load();"))
+
+        assertTrue(first >= 0 && second >= 0 && third >= 0, "each block is its own script element")
+        assertTrue(html.indexOf("<body>") < first && first < container && container < guard)
+        assertTrue(scriptTag < second && second < globalCheck)
+        assertTrue(inlineEnd < third)
+        assertEquals(6, Regex("<script").findAll(html).count())
+        stepBlocks().forEach { assertEquals(1, Regex(Regex.escape(it)).findAll(html).count()) }
+    }
+
+    @Test
+    fun `each step block is one try catch that posts only to the step interface`() {
+        stepBlocks().forEach { block ->
+            assertTrue(block.startsWith("try {"))
+            assertTrue(block.endsWith("} catch (e) {}"))
+            assertTrue(block.lines().drop(1).dropLast(1).all { it.startsWith(" ") })
+            assertFalse(block.contains("postMessage"))
+            assertFalse(block.contains(".message"))
+            assertFalse(block.contains("filename"))
+            assertFalse(block.contains("preventDefault"))
+            assertFalse(block.contains("</script"))
+            val posts = Regex("""PayDockMobileSDKSteps\.postStep\(""").findAll(block).toList()
+            val check = block.indexOf("typeof PayDockMobileSDKSteps !== \"undefined\"")
+            assertTrue(posts.isNotEmpty() && check >= 0 && posts.all { it.range.first > check })
+        }
+    }
+
+    @Test
+    fun `the step blocks post their four steps with the page ID and an integer duration`() {
+        val (first, second, third) = stepBlocks()
+        val steps = Regex("""step: "([a-z_]+)"""")
+
+        assertEquals(listOf("page_html_loaded"), steps.findAll(first).map { it.groupValues[1] }.toList())
+        assertEquals(listOf("client_sdk_loaded"), steps.findAll(second).map { it.groupValues[1] }.toList())
+        assertEquals(listOf("load_failed", "load_called"), steps.findAll(third).map { it.groupValues[1] }.toList())
+        stepBlocks().forEach { block ->
+            assertEquals(steps.findAll(block).count(), Regex("pageId: window.mobileSdkStepPage.id").findAll(block).count())
+        }
+        assertTrue(first.contains("window.crypto.randomUUID()") && first.contains("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"))
+        assertTrue(first.contains("event.error.name"))
+        assertTrue(second.contains("version: window.paydock.version"))
+        assertTrue(second.contains("durationMs: Math.round("))
+        assertTrue(third.contains("errorName: window.mobileSdkStepPage.errorName"))
+        assertTrue(third.indexOf("errorName !== null") in 0 until third.indexOf("load_failed"))
+        assertTrue(third.indexOf("typeof widget !== \"undefined\"") in third.indexOf("load_failed") until third.indexOf("load_called"))
+    }
+
+    @Test
+    fun `the MPGS and Click to Pay pages carry no step block`() {
+        allConfigs().drop(1).forEach { config ->
+            val html = HtmlWidgetBuilder.createHtml(config)
+
+            assertEquals(null, config.stepScripts, config.title)
+            assertFalse(html.contains("PayDockMobileSDKSteps"), config.title)
+            assertFalse(html.contains("mobileSdkStepPage"), config.title)
+            assertEquals(3, Regex("<script").findAll(html).count(), config.title)
+            assertTrue(Regex("""<body>\s*<div id="widgetContainer">""").containsMatchIn(html), config.title)
+        }
+    }
+
+    private fun stepBlocks(): List<String> = standaloneConfig().stepScripts.let {
+        listOf(it.pageLoaded, it.clientSdkLoaded, it.loadCalled)
+    }
+
     private fun allConfigs(): List<WidgetConfig> = listOf(
         standaloneConfig(),
         WidgetConfig.ThreeDSConfigBase.MPGS3dsConfig(jsLibraryUrl = JS_LIBRARY_URL, environment = ENVIRONMENT, token = TOKEN),

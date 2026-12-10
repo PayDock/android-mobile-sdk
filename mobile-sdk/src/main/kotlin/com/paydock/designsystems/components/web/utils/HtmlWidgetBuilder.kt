@@ -49,10 +49,13 @@ internal object HtmlWidgetBuilder {
             lang = "en"
             head { includeInlineHead(config.title) }
             body {
+                config.stepScripts?.let { steps -> script { unsafe { raw(steps.pageLoaded) } } }
                 div { id = ClientSDKConstants.WIDGET_CONTAINER_ID }
                 script { includeLoadGuard() }
                 script(src = config.jsLibraryUrl) { attributes["onerror"] = "$LOAD_FAILED_FUNCTION()" }
+                config.stepScripts?.let { steps -> script { unsafe { raw(steps.clientSdkLoaded) } } }
                 script { includeGuardedInlineScript(config) }
+                config.stepScripts?.let { steps -> script { unsafe { raw(steps.loadCalled) } } }
             }
         }
     }

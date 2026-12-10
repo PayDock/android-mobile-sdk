@@ -8,6 +8,7 @@ import com.paydock.core.domain.mapper.mapToClientSDKEnv
 import com.paydock.core.domain.mapper.mapToClientSDKLibrary
 import com.paydock.core.network.extensions.convertToJsonString
 import com.paydock.feature.src.domain.model.integration.meta.ClickToPayMeta
+import com.paydock.feature.threeDS.standalone.presentation.utils.standalone3DSStepScripts
 import kotlinx.serialization.SerializationException
 
 /**
@@ -40,6 +41,8 @@ internal sealed class WidgetConfig {
      * When provided, the forwarding is wrapped so a failure in the page never throws.
      */
     open val eventDataTransform: String? = null
+
+    open val stepScripts: WidgetStepScripts? = null
 
     /**
      * Abstract method to create the widget initialization script.
@@ -249,6 +252,8 @@ internal sealed class WidgetConfig {
              */
             override val eventDataTransform: String = STANDALONE_EVENT_DATA_TRANSFORM
 
+            override val stepScripts: WidgetStepScripts = standalone3DSStepScripts
+
             /**
              * Creates the widget initialization script for standalone 3D Secure.
              *
@@ -264,6 +269,8 @@ internal sealed class WidgetConfig {
         }
     }
 }
+
+internal class WidgetStepScripts(val pageLoaded: String, val clientSdkLoaded: String, val loadCalled: String)
 
 /**
  * The Client SDK script address every widget configuration loads by default, resolved in one place from the
