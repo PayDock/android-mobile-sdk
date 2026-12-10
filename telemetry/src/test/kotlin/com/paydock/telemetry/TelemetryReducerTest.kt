@@ -44,6 +44,14 @@ internal class TelemetryReducerTest {
     private fun finished(n: Int, outcome: PaymentOutcome = PaymentOutcome.SUCCESS) =
         TelemetryEvent.PaymentFinished(widget = "CardDetailsWidget", paymentId = paymentId(n), outcome = outcome)
 
+    private fun step(n: Int) = TelemetryEvent.PaymentStep(
+        widget = "CardDetailsWidget",
+        paymentId = paymentId(n),
+        name = "token_request_started",
+        seq = 1,
+        elapsedMs = 40
+    )
+
     private fun state(enabled: Boolean = true) = TelemetryState(enabled = enabled, sessionId = sessionId)
 
     private fun reduce(state: TelemetryState, intent: TelemetryIntent, now: Long = t0, elapsed: Long = e0) =
@@ -476,6 +484,34 @@ internal class TelemetryReducerTest {
         assertEquals(HOURLY_CAP + 1, next.createdInWindow)
         assertTrue(next.notices.isEmpty())
         assertTrue(next.openPayments.isEmpty())
+    }
+
+    // ---- payment steps (§ 5.10) ----
+
+    @Test
+    fun aStep_ofAnAttemptNeverStarted_isPersisted_andLeavesOpenPaymentsUnchanged() {
+        val (next, effects) = report(state(), step(1))
+
+        assertEquals(listOf(pending(1, step(1))), persisted(effects))
+        assertEquals(emptyMap<String, Long>(), next.openPayments)
+
+        val (open, _) = report(state(), started(2))
+        val (after, afterEffects) = report(open, step(2), elapsed = e0 + 900)
+
+        assertEquals(step(2), persisted(afterEffects).single().event)
+        assertEquals(open.openPayments, after.openPayments)
+    }
+
+    @Test
+    fun aStep_atTheCap_isDroppedAsRateLimit_andCountedInTheNotice() {
+        val capped = reportMany(state(), HOURLY_CAP)
+
+        val (next, effects) = report(capped, step(1), t0 + 1)
+
+        assertEquals(Drop(DropReason.RATE_LIMIT), effects.first())
+        assertEquals(TelemetryEvent.Dropped(DroppedReason.RATE_LIMIT, 1), persisted(effects).single().event)
+        assertEquals(1, next.notices[DroppedReason.RATE_LIMIT]?.count)
+        assertEquals(capped.openPayments, next.openPayments)
     }
 
     @Test

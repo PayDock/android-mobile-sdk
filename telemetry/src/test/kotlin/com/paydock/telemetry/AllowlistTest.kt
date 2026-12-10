@@ -252,6 +252,29 @@ internal class AllowlistTest {
         }
     }
 
+    /** § 5.10: `paydock.step.name` is lower-case letters and `_`, at most 40; anything else is dropped alone. */
+    @Test
+    fun filter_keepsAStepName_andDropsOneOfAnotherShape() {
+        fun step(name: String) = filtered(TelemetryEvent.PaymentStep("CardDetailsWidget", PAYMENT_ID, name, 2, 310))
+
+        listOf("token_request_started", "a".repeat(40)).forEach { name ->
+            val kept = step(name)
+            assertEquals(Str(name), kept.value("paydock.step.name"))
+            assertEquals("paydock.payment.step · CardDetailsWidget · $name", kept.body)
+        }
+
+        listOf("Challenge_started", "step_2", "a".repeat(41), "", "challenge started").forEach { name ->
+            val dropped = step(name)
+            assertEquals(name, null, dropped.value("paydock.step.name"))
+            assertEquals(name, Str("CardDetailsWidget"), dropped.value("paydock.widget"))
+            assertEquals(name, Str(PAYMENT_ID), dropped.value("paydock.payment.id"))
+            assertEquals(name, Num(2), dropped.value("paydock.step.seq"))
+            assertEquals(name, Num(310), dropped.value("paydock.step.elapsed_ms"))
+            assertEquals(name, "paydock.payment.step · CardDetailsWidget", dropped.body)
+            assertBodyIsClean(dropped)
+        }
+    }
+
     /** D25: a Paydock 3DS charge ID is kept; a sensitive value under `paydock.3ds.charge_id` is dropped. */
     @Test
     fun filter_keepsAChargeId_andDropsASensitiveOne() {
@@ -418,16 +441,16 @@ internal class AllowlistTest {
     @Test
     fun keys_matchTheSpecLists() {
         assertEquals(RESOURCE_TYPES.keys.toList(), Allowlist.RESOURCE_KEYS)
-        assertEquals(35, Allowlist.RECORD_KEYS.size)
+        assertEquals(38, Allowlist.RECORD_KEYS.size)
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.dropped.count"])
         assertEquals(
             listOf(
-                "paydock.dropped.count",
-                "paydock.payment.id",
-                "paydock.payment.outcome",
                 "paydock.payment.duration_ms",
                 "paydock.3ds.charge_id",
-                "paydock.3ds.flow"
+                "paydock.3ds.flow",
+                "paydock.step.name",
+                "paydock.step.seq",
+                "paydock.step.elapsed_ms"
             ),
             Allowlist.RECORD_KEYS.keys.toList().takeLast(6)
         )
@@ -436,6 +459,9 @@ internal class AllowlistTest {
         assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.payment.id"])
         assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.payment.outcome"])
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.payment.duration_ms"])
+        assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.step.name"])
+        assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.step.seq"])
+        assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.step.elapsed_ms"])
         assertEquals(Bool::class, Allowlist.RECORD_KEYS["paydock.exception.in_sdk"])
         assertEquals(Str::class, Allowlist.RECORD_KEYS[SendStamp.OCCURRED_AT])
         val order = Allowlist.RECORD_KEYS.keys.toList()
@@ -548,7 +574,8 @@ internal class AllowlistTest {
             TelemetryEvent.SdkError(ErrorInfo(type = null, frames = emptyList())),
             TelemetryEvent.WidgetOpened("CardDetailsWidget"),
             TelemetryEvent.PaymentStarted("CardDetailsWidget", PAYMENT_ID),
-            TelemetryEvent.PaymentStarted("Standalone3DSWidget", PAYMENT_ID, CHARGE_ID)
+            TelemetryEvent.PaymentStarted("Standalone3DSWidget", PAYMENT_ID, CHARGE_ID),
+            TelemetryEvent.PaymentStep("Standalone3DSWidget", PAYMENT_ID, "challenge_started", 7, 3_120, CHARGE_ID)
         ) + PaymentOutcome.entries.flatMap {
             listOf(
                 TelemetryEvent.PaymentFinished("CardDetailsWidget", PAYMENT_ID, it, "TokenisingCardException", 2_215),

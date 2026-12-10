@@ -183,6 +183,23 @@ internal class RecordBodyTest {
     }
 
     @Test
+    fun paymentStep_isTheWidgetThenTheStepName() {
+        assertEquals(
+            "paydock.payment.step · Standalone3DSWidget · challenge_started",
+            body(
+                "event.name" to Str("paydock.payment.step"),
+                "paydock.widget" to Str("Standalone3DSWidget"),
+                "paydock.step.name" to Str("challenge_started"),
+                "paydock.step.seq" to Num(7)
+            )
+        )
+        assertEquals(
+            "paydock.payment.step · Standalone3DSWidget",
+            body("event.name" to Str("paydock.payment.step"), "paydock.widget" to Str("Standalone3DSWidget"))
+        )
+    }
+
+    @Test
     fun droppedNotice_isTheReasonThenTheCount() {
         assertEquals(
             "paydock.telemetry.dropped · too_old · 12 records",

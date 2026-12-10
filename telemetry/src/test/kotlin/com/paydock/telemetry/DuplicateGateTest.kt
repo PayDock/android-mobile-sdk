@@ -111,6 +111,21 @@ internal class DuplicateGateTest {
         assertNull(DuplicateGate.signature(first))
     }
 
+    /** § 5.10: a step is never merged. */
+    @Test
+    fun paymentSteps_neverMerge_evenWhenIdentical() {
+        val paymentId = TelemetryTestFakes.uuid(301)
+        val step = TelemetryEvent.PaymentStep("CardDetailsWidget", paymentId, "widget_removed", 3, 870)
+        val records = listOf(record(1, event = step, createdAt = T0), record(2, event = step, createdAt = T0))
+
+        val merged = DuplicateGate.merge(records)
+
+        assertEquals(records, merged.map { it.record })
+        assertEquals(records.map { listOf(it.id) }, merged.map { it.sourceIds })
+        records.forEach { assertNull(DuplicateGate.signature(it)) }
+        merged.forEach { assertNull(it.record.value("paydock.occurrences")) }
+    }
+
     /** R_04: a payment record is one attempt's start or end, so two equal ones are two records. */
     @Test
     fun paymentRecords_neverMerge_evenWhenIdentical() {

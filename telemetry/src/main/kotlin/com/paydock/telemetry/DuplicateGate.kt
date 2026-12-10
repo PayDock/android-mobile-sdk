@@ -15,8 +15,8 @@ internal object DuplicateGate {
     private const val OCCURRENCES = "paydock.occurrences"
     private const val HTTP_ATTEMPT = "paydock.http.attempt"
 
-    /** Each payment record is one attempt's start or end, so two equal ones are still two (R_04). */
-    private val NEVER_MERGED = setOf("paydock.payment.started", "paydock.payment.finished")
+    /** Each payment record is one attempt's start, end or step, so two equal ones are still two (R_04, § 5.10). */
+    private val NEVER_MERGED = setOf("paydock.payment.started", "paydock.payment.finished", "paydock.payment.step")
 
     private val COMMON_KEYS = listOf("exception.type", "exception.stacktrace", "paydock.widget")
 

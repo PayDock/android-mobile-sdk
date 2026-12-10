@@ -38,6 +38,6 @@ internal class GoldenFixturesTest {
     }
 
     private companion object {
-        const val EXPECTED_INPUTS = 16
+        const val EXPECTED_INPUTS = 17
     }
 }

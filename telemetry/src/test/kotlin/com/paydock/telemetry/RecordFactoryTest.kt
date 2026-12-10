@@ -310,6 +310,37 @@ internal class RecordFactoryTest {
     }
 
     @Test
+    fun paymentStep_isInfo_withItsKeysInOrder_andTheChargeIdOnlyWhenKnown() {
+        val with = create(
+            TelemetryEvent.PaymentStep("Standalone3DSWidget", PAYMENT_ID, "challenge_started", 7, 3_120, CHARGE_ID)
+        )
+
+        assertEquals(Severity.INFO, with.severity)
+        assertEquals(
+            listOf(
+                "event.name" to Str("paydock.payment.step"),
+                "session.id" to Str(SESSION_ID),
+                "log.record.uid" to Str("$SESSION_ID-4"),
+                "network.connection.type" to Str("cell"),
+                "paydock.widget" to Str("Standalone3DSWidget"),
+                "paydock.payment.id" to Str(PAYMENT_ID),
+                "paydock.3ds.charge_id" to Str(CHARGE_ID),
+                "paydock.step.name" to Str("challenge_started"),
+                "paydock.step.seq" to Num(7),
+                "paydock.step.elapsed_ms" to Num(3_120)
+            ),
+            with.attributes.map { it.key to it.value }
+        )
+        assertEquals("paydock.payment.step · Standalone3DSWidget · challenge_started", with.body)
+
+        val without = create(TelemetryEvent.PaymentStep("CardDetailsWidget", PAYMENT_ID, "widget_removed", 1, 0))
+        val empty = create(TelemetryEvent.PaymentStep("CardDetailsWidget", PAYMENT_ID, "widget_removed", 1, 0, ""))
+        assertNull(without.value("paydock.3ds.charge_id"))
+        assertEquals(without.attributes.map { it.key }, with.attributes.map { it.key } - "paydock.3ds.charge_id")
+        assertEquals(without, empty)
+    }
+
+    @Test
     fun paymentFinished_carriesTheChargeIdAfterTheDuration_andWithoutOne_none() {
         val with = create(
             TelemetryEvent.PaymentFinished(

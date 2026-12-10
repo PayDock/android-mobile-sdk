@@ -48,6 +48,7 @@ internal object RecordFactory {
                 Shape("paydock.payment.started", Severity.INFO)
             }
             is TelemetryEvent.PaymentFinished -> paymentFinishedShape(event, values)
+            is TelemetryEvent.PaymentStep -> paymentStepShape(event, values)
             is TelemetryEvent.Dropped -> {
                 values["paydock.dropped.reason"] = Str(event.reason.value)
                 values["paydock.dropped.count"] = Num(event.count.toLong())
@@ -113,6 +114,16 @@ internal object RecordFactory {
             event.flow?.let { values["paydock.3ds.flow"] = Str(it.value) }
         }
         return Shape("paydock.payment.finished", Severity.INFO)
+    }
+
+    private fun paymentStepShape(event: TelemetryEvent.PaymentStep, values: MutableMap<String, AttributeValue>): Shape {
+        values["paydock.widget"] = Str(event.widget)
+        values["paydock.payment.id"] = Str(event.paymentId)
+        event.charge3dsId.nonEmpty()?.let { values["paydock.3ds.charge_id"] = Str(it) }
+        values["paydock.step.name"] = Str(event.name)
+        values["paydock.step.seq"] = Num(event.seq.toLong())
+        values["paydock.step.elapsed_ms"] = Num(event.elapsedMs)
+        return Shape("paydock.payment.step", Severity.INFO)
     }
 
     private fun networkShape(event: TelemetryEvent.NetworkFailure, values: MutableMap<String, AttributeValue>): Shape {

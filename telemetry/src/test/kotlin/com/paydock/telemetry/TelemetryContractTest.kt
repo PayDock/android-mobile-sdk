@@ -22,6 +22,7 @@ internal class TelemetryContractTest {
         TelemetryEvent.WidgetOpened::class.java,
         TelemetryEvent.PaymentStarted::class.java,
         TelemetryEvent.PaymentFinished::class.java,
+        TelemetryEvent.PaymentStep::class.java,
         TelemetryEvent.Dropped::class.java
     )
 
@@ -34,6 +35,7 @@ internal class TelemetryContractTest {
         TelemetryEvent.WidgetOpened::class.java,
         TelemetryEvent.PaymentStarted::class.java,
         TelemetryEvent.PaymentFinished::class.java,
+        TelemetryEvent.PaymentStep::class.java,
         TelemetryEvent.Dropped::class.java,
         TelemetryEvent.ErrorInfo::class.java,
         TelemetryEvent.ErrorInfo.Companion::class.java,

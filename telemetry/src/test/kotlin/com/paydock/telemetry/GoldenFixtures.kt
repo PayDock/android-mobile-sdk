@@ -144,6 +144,14 @@ internal object GoldenFixtures {
             charge3dsId = json.string("charge3dsId"),
             flow = json.string("flow")?.let { flow -> TelemetryEvent.ThreeDSFlow.entries.single { it.value == flow } }
         )
+        "PaymentStep" -> TelemetryEvent.PaymentStep(
+            widget = json.string("widget")!!,
+            paymentId = json.string("paymentId")!!,
+            name = json.string("name")!!,
+            seq = json.getValue("seq").jsonPrimitive.int,
+            elapsedMs = json.getValue("elapsedMs").jsonPrimitive.long,
+            charge3dsId = json.string("charge3dsId")
+        )
         "Dropped" -> TelemetryEvent.Dropped(
             reason = TelemetryEvent.DroppedReason.entries.single { it.value == json.string("reason") },
             count = json.getValue("count").jsonPrimitive.int

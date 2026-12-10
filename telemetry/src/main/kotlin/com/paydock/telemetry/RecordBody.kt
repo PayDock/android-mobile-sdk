@@ -23,6 +23,7 @@ internal object RecordBody {
                 values.text("paydock.payment.outcome"),
                 values.text("paydock.error.code")
             )
+            "paydock.payment.step" -> listOfNotNull(values.text("paydock.widget"), values.text("paydock.step.name"))
             "paydock.telemetry.dropped" -> listOfNotNull(
                 values.text("paydock.dropped.reason"),
                 values.number("paydock.dropped.count")?.let { "$it records" }

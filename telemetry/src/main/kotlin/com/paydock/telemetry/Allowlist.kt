@@ -69,7 +69,11 @@ internal object Allowlist {
         "paydock.payment.duration_ms" to AttributeValue.Num::class,
         // 3DS (D25)
         "paydock.3ds.charge_id" to AttributeValue.Str::class,
-        "paydock.3ds.flow" to AttributeValue.Str::class
+        "paydock.3ds.flow" to AttributeValue.Str::class,
+        // Payment step (§ 5.10)
+        "paydock.step.name" to AttributeValue.Str::class,
+        "paydock.step.seq" to AttributeValue.Num::class,
+        "paydock.step.elapsed_ms" to AttributeValue.Num::class
     )
 
     private const val SESSION_ID = "session.id"
@@ -96,6 +100,9 @@ internal object Allowlist {
     private const val SEGMENT = """(?:[a-z_-]+|v[0-9]+|\{[a-z_]+\})"""
     private val TEMPLATE_SHAPE = Regex("""/|(?:/$SEGMENT)+""")
     private val GROUP_KEY_SHAPE = Regex("""http [A-Z]+ (?:/|(?:/$SEGMENT)+) [0-9]{3}""")
+
+    /** The keys whose string value must match a shape of its own (§ 5.10). */
+    private val VALUE_SHAPES: Map<String, Regex> = mapOf("paydock.step.name" to Regex("[a-z_]{1,40}"))
 
     /**
      * Keeps the attributes whose key is listed, whose value has the key's type and, for a string, passes its
@@ -130,6 +137,7 @@ internal object Allowlist {
     private fun isAllowed(attribute: Attribute, sessionId: String?): Boolean {
         val type = RECORD_KEYS[attribute.key]
         val text = (attribute.value as? AttributeValue.Str)?.value
+        val shape = VALUE_SHAPES[attribute.key]
         return when {
             type == null || !type.isInstance(attribute.value) -> false
             text == null -> true
@@ -138,6 +146,7 @@ internal object Allowlist {
             attribute.key == PAYMENT_ID -> UUID.matches(text)
             attribute.key == URL_TEMPLATE -> TEMPLATE_SHAPE.matches(text)
             attribute.key == GROUP_KEY -> GROUP_KEY_SHAPE.matches(text)
+            shape != null -> shape.matches(text)
             else -> !isSensitive(text)
         }
     }

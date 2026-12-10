@@ -70,6 +70,16 @@ internal sealed interface TelemetryEvent {
         val flow: ThreeDSFlow? = null, // Standalone 3DS only; kept only when outcome is SUCCESS or DECLINED
     ) : TelemetryEvent
 
+    /** One step of a payment attempt (§ 5.10). elapsedMs is measured by the caller; the reducer never sets it. */
+    data class PaymentStep(
+        val widget: String,
+        val paymentId: String,
+        val name: String,
+        val seq: Int,
+        val elapsedMs: Long,
+        val charge3dsId: String? = null,
+    ) : TelemetryEvent
+
     /** How many records were dropped for one reason (spec § 5.8). Only the reducer creates it; never reported. */
     data class Dropped(val reason: DroppedReason, val count: Int) : TelemetryEvent
 
