@@ -608,15 +608,6 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
     }
 
     @Test
-    fun `final events and a mapping failure give no step`() {
-        viewModel.startAttempt(TOKEN)
-        listOf(successEvent, rejectEvent, errorEvent).forEach { viewModel.handleEventResult(Result.success(it)) }
-        viewModel.handleEventResult(Result.failure(Standalone3DSException.EventMappingException("synthetic")))
-
-        assertTrue(telemetry.paymentSteps.isEmpty())
-    }
-
-    @Test
     fun `no step without a started attempt, and the states are the same with or without one`() = runTest {
         val events = arrayOf(challengeEvent, challengeLoadedEvent, challengeCompletedEvent, successEvent)
 
@@ -626,7 +617,7 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
         val withAttempt = collectStates(*events)
 
         assertEquals(withoutAttempt, withAttempt)
-        assertEquals(3, telemetry.paymentSteps.size)
+        assertEquals(4, telemetry.paymentSteps.size)
     }
 
     @Test

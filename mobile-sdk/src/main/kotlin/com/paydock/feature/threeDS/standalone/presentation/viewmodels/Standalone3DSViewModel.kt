@@ -2,14 +2,17 @@ package com.paydock.feature.threeDS.standalone.presentation.viewmodels
 
 import com.paydock.core.data.util.DispatchersProvider
 import com.paydock.core.domain.error.exceptions.SdkException
+import com.paydock.core.domain.error.exceptions.Standalone3DSException
 import com.paydock.core.extensions.safeCastAs
 import com.paydock.core.presentation.viewmodels.BaseViewModel
 import com.paydock.core.telemetry.PaymentStepTrail
+import com.paydock.core.telemetry.SdkErrorFacts
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.core.telemetry.failPayment
 import com.paydock.core.telemetry.finishPayment
 import com.paydock.core.telemetry.reportSdkError
 import com.paydock.core.telemetry.startPayment
+import com.paydock.core.telemetry.webViewErrorType
 import com.paydock.feature.threeDS.standalone.domain.mapper.asEntity
 import com.paydock.feature.threeDS.standalone.domain.mapper.asProgress
 import com.paydock.feature.threeDS.standalone.domain.mapper.chargeIdProvider
@@ -20,6 +23,7 @@ import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.Cha
 import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.Standalone3DSAuthenticationFlow
 import com.paydock.feature.threeDS.standalone.domain.model.integration.enums.StandaloneEventType
 import com.paydock.feature.threeDS.standalone.domain.model.ui.Standalone3DSEvent
+import com.paydock.feature.threeDS.standalone.domain.model.ui.StandaloneChargeEventData
 import com.paydock.feature.threeDS.standalone.domain.model.ui.enums.StandaloneEvent
 import com.paydock.feature.threeDS.standalone.presentation.state.Standalone3DSUIState
 import com.paydock.telemetry.Telemetry
@@ -132,8 +136,25 @@ internal class Standalone3DSViewModel(
      * @param error The error the merchant gets.
      */
     fun failAttempt(error: Throwable) {
+        widgetFailedStep(error)
         if (paymentId == null) return
         finishAttempt(TelemetryEvent.PaymentOutcome.ERROR, error = error)
+    }
+
+    private fun widgetFailedStep(error: Throwable) {
+        steps.step("widget_failed", terminal = true) { step, _ ->
+            val webView = error as? Standalone3DSException.WebViewException
+            val gone = error as? Standalone3DSException.RenderProcessGoneException
+            step.copy(
+                charge3dsId = chargeId,
+                errorCode = SdkErrorFacts.code(error),
+                serverAddress = webView?.host,
+                httpStatus = webView?.code?.takeIf { it > 0 },
+                errorType = webViewErrorType(webView?.code),
+                inBackground = webView?.inBackground ?: gone?.inBackground,
+                didCrash = gone?.didCrash,
+            )
+        }
     }
 
     /**
@@ -184,11 +205,17 @@ internal class Standalone3DSViewModel(
             is Standalone3DSEvent.ChargeAuthChallengeLoadedEvent -> "challenge_loaded"
             is Standalone3DSEvent.ChargeAuthChallengeCompletedEvent -> "challenge_completed"
             is Standalone3DSEvent.ChargeAuthDecoupledEvent -> "decoupled_started"
-            else -> return
+            is Standalone3DSEvent.ChargeAuthSuccessEvent -> "auth_success"
+            is Standalone3DSEvent.ChargeAuthRejectEvent -> "auth_reject"
+            is Standalone3DSEvent.ChargeErrorEvent -> "charge_error"
         }
-        steps.step(name) { step, _ ->
+        val authResult = event is Standalone3DSEvent.ChargeAuthSuccessEvent ||
+            event is Standalone3DSEvent.ChargeAuthRejectEvent
+        steps.step(name, terminal = authResult || event is Standalone3DSEvent.ChargeErrorEvent) { step, _ ->
             step.copy(
                 charge3dsId = chargeId,
+                threeDSStatus = (event.data as? StandaloneChargeEventData)
+                    ?.takeIf { authResult }?.status?.name?.lowercase(),
                 reason = (event as? Standalone3DSEvent.ChargeAuthChallengeLoadedEvent)
                     ?.let { ChallengeLoadedReason.fromValue(it.data.reason).name.lowercase() },
                 source = (event as? Standalone3DSEvent.ChargeAuthChallengeCompletedEvent)
