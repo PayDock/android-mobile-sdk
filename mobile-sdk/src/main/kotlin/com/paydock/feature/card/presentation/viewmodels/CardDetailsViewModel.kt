@@ -5,6 +5,8 @@ import com.paydock.core.data.util.DispatchersProvider
 import com.paydock.core.domain.error.exceptions.SdkException
 import com.paydock.core.extensions.safeCastAs
 import com.paydock.core.presentation.viewmodels.BaseViewModel
+import com.paydock.core.telemetry.PaymentStepTrail
+import com.paydock.core.telemetry.SdkErrorFacts
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.core.telemetry.failPaymentWhileActive
 import com.paydock.core.telemetry.finishPaymentWhileActive
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 
 /**
  * ViewModel for managing the state and operations of card details input and tokenization.
@@ -61,6 +64,8 @@ internal class CardDetailsViewModel(
 
     /** The open payment attempt's ID (§ 5.9), or null when none is open or telemetry is inactive. */
     private var paymentId: String? = null
+
+    val steps = PaymentStepTrail(telemetry, SdkWidget.CARD_DETAILS)
 
     init {
         updateSchemeConfigState(schemeConfig)
@@ -282,6 +287,7 @@ internal class CardDetailsViewModel(
         if (_stateFlow.value is CardDetailsUIState.Loading) return
         updateState(CardDetailsUIState.Loading)
         paymentId = telemetry.startPayment(SdkWidget.CARD_DETAILS)
+        steps.begin(paymentId)
 
         launchOnIO {
             val state = _inputStateFlow.value
@@ -295,6 +301,7 @@ internal class CardDetailsViewModel(
                 savedCardConsentAccepted = state.saveCard,
                 gatewayId = gatewayId
             )
+            steps.step("token_request_started")
             createCardPaymentTokenUseCase(accessToken, request)
                 .onSuccess { details ->
                     updateState(CardDetailsUIState.Success(details.token!!))
@@ -305,6 +312,14 @@ internal class CardDetailsViewModel(
                     error.safeCastAs<SdkException>()
                         ?.let { updateState(CardDetailsUIState.Error(it)) }
                     finishAttempt(TelemetryEvent.PaymentOutcome.ERROR, error)
+                    steps.step("widget_failed", active = isActive) { step, _ ->
+                        val apiError = SdkErrorFacts.apiError(error, null)
+                        step.copy(
+                            errorCode = SdkErrorFacts.code(error),
+                            apiStatus = apiError?.status,
+                            apiErrorCode = apiError?.code,
+                        )
+                    }
                 }
         }
     }
@@ -315,6 +330,7 @@ internal class CardDetailsViewModel(
      * longer active (the view model cleared), nothing is sent and the attempt stays abandoned.
      */
     private suspend fun finishAttempt(outcome: TelemetryEvent.PaymentOutcome, error: Throwable? = null) {
+        steps.markEnded()
         if (paymentId == null) return
         if (outcome == TelemetryEvent.PaymentOutcome.ERROR) {
             telemetry.failPaymentWhileActive(SdkWidget.CARD_DETAILS, paymentId, error)

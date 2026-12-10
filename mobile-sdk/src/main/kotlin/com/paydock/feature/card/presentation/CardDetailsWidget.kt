@@ -37,6 +37,7 @@ import com.paydock.core.domain.model.FormState
 import com.paydock.core.presentation.ui.previews.SdkLightDarkPreviews
 import com.paydock.core.presentation.util.WidgetEventDelegate
 import com.paydock.core.presentation.util.WidgetLoadingDelegate
+import com.paydock.core.telemetry.ReportPaymentLifecycle
 import com.paydock.core.telemetry.ReportWidgetOpened
 import com.paydock.core.telemetry.SdkWidget
 import com.paydock.designsystems.components.button.ButtonAppearance
@@ -216,6 +217,7 @@ fun CardDetailsWidget(
     LaunchedEffect(uiState) {
         handleUIState(uiState, inputState, viewModel, loadingDelegate, completion)
     }
+    ReportPaymentLifecycle(viewModel.steps)
 
     // Wires the external submit trigger to the identical submit logic the internal button uses.
     // `LaunchedEffect(state)` only re-launches when `state` itself changes (never, in practice), so

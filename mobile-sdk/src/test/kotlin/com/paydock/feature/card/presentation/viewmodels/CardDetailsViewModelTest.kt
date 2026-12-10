@@ -8,11 +8,14 @@ import com.paydock.core.BaseKoinUnitTest
 import com.paydock.core.MobileSDKTestConstants
 import com.paydock.core.data.util.DispatchersProvider
 import com.paydock.core.domain.error.exceptions.CardDetailsException
+import com.paydock.core.network.dto.error.ApiError
 import com.paydock.core.network.dto.error.ApiErrorResponse
 import com.paydock.core.network.dto.error.ErrorSummary
 import com.paydock.core.network.extensions.convertToDataClass
+import com.paydock.core.telemetry.PaymentLifecycleSteps
 import com.paydock.core.telemetry.RecordingTelemetry
 import com.paydock.core.telemetry.SdkWidget
+import com.paydock.core.telemetry.WidgetSourceScan
 import com.paydock.core.utils.MainDispatcherRule
 import com.paydock.feature.card.domain.model.integration.SupportedSchemeConfig
 import com.paydock.feature.card.domain.model.ui.TokenDetails
@@ -605,6 +608,172 @@ internal class CardDetailsViewModelTest : BaseKoinUnitTest() {
         assertIs<CardDetailsUIState.Success>(success)
         assertEquals(MobileSDKTestConstants.Card.MOCK_CARD_TOKEN, success.token)
         assertTrue(inactive.events.isEmpty())
+    }
+
+    @Test
+    fun `tokeniseCard success gives one step, token_request_started, with the start's id`() = runTest {
+        setupCreateCardPaymentUseCaseSuccess()
+
+        viewModel.tokeniseCard()
+        viewModel.stateFlow.first { it is CardDetailsUIState.Success }
+        advanceUntilIdle()
+
+        val step = telemetry.paymentSteps.single()
+        assertEquals(SdkWidget.CARD_DETAILS, step.widget)
+        assertEquals(telemetry.paymentsStarted.single().paymentId, step.paymentId)
+        assertEquals("token_request_started", step.name)
+        assertEquals(1, step.seq)
+    }
+
+    @Test
+    fun `tokeniseCard SdkException failure with an API body gives widget_failed with its code, status and API code`() =
+        runTest {
+            coEvery {
+                createCardPaymentUseCase(MobileSDKTestConstants.General.MOCK_ACCESS_TOKEN, any())
+            } returns Result.failure(
+                CardDetailsException.TokenisingCardException(
+                    error = ApiErrorResponse(
+                        status = HttpStatusCode.UnprocessableEntity.value,
+                        error = ApiError(message = "synthetic", code = "invalid_card"),
+                        summary = ErrorSummary(code = "tokenisation_error", message = "synthetic")
+                    )
+                )
+            )
+
+            viewModel.tokeniseCard()
+            viewModel.stateFlow.first { it is CardDetailsUIState.Error }
+            advanceUntilIdle()
+
+            val paymentId = telemetry.paymentsStarted.single().paymentId
+            assertEquals(
+                listOf(
+                    TelemetryEvent.PaymentStep(SdkWidget.CARD_DETAILS, paymentId, "token_request_started", 1, 0),
+                    TelemetryEvent.PaymentStep(
+                        widget = SdkWidget.CARD_DETAILS,
+                        paymentId = paymentId,
+                        name = "widget_failed",
+                        seq = 2,
+                        elapsedMs = 0,
+                        errorCode = "TokenisingCardException",
+                        apiStatus = HttpStatusCode.UnprocessableEntity.value,
+                        apiErrorCode = "invalid_card",
+                    )
+                ),
+                telemetry.paymentSteps.map { it.copy(elapsedMs = 0) }
+            )
+            val finished = telemetry.events.indexOfFirst { it is TelemetryEvent.PaymentFinished }
+            assertTrue(finished < telemetry.events.indexOf(telemetry.paymentSteps.last()))
+        }
+
+    @Test
+    fun `tokeniseCard failure that is not an SdkException gives widget_failed with no code`() = runTest {
+        coEvery {
+            createCardPaymentUseCase(MobileSDKTestConstants.General.MOCK_ACCESS_TOKEN, any())
+        } returns Result.failure(IllegalStateException())
+
+        viewModel.tokeniseCard()
+        advanceUntilIdle()
+
+        assertEquals(listOf("token_request_started", "widget_failed"), telemetry.paymentSteps.map { it.name })
+        val failed = telemetry.paymentSteps.last()
+        assertEquals(
+            TelemetryEvent.PaymentStep(SdkWidget.CARD_DETAILS, failed.paymentId, "widget_failed", 2, failed.elapsedMs),
+            failed
+        )
+    }
+
+    @Test
+    fun `tokeniseCard failure in a cancelled scope gives token_request_started only`() = runTest {
+        coEvery {
+            createCardPaymentUseCase(MobileSDKTestConstants.General.MOCK_ACCESS_TOKEN, any())
+        } coAnswers {
+            viewModel.viewModelScope.cancel()
+            Result.failure(CardDetailsException.UnknownException("synthetic"))
+        }
+
+        viewModel.tokeniseCard()
+        advanceUntilIdle()
+
+        assertEquals(listOf("token_request_started"), telemetry.paymentSteps.map { it.name })
+        assertTrue(telemetry.paymentsFinished.isEmpty())
+    }
+
+    @Test
+    fun `a retry after an error is a second trail starting at seq 1`() = runTest {
+        setupCreateCardPaymentUseCasFailure()
+        viewModel.tokeniseCard()
+        viewModel.stateFlow.first { it is CardDetailsUIState.Error }
+        advanceUntilIdle()
+
+        setupCreateCardPaymentUseCaseSuccess()
+        viewModel.tokeniseCard()
+        viewModel.stateFlow.first { it is CardDetailsUIState.Success }
+        advanceUntilIdle()
+
+        val ids = telemetry.paymentsStarted.map { it.paymentId }
+        assertEquals(
+            listOf(
+                Triple(ids[0], "token_request_started", 1),
+                Triple(ids[0], "widget_failed", 2),
+                Triple(ids[1], "token_request_started", 1)
+            ),
+            telemetry.paymentSteps.map { Triple(it.paymentId, it.name, it.seq) }
+        )
+    }
+
+    @Test
+    fun `the trail is open while tokenising and ended after a success and after a failure`() = runTest {
+        val lifecycle = PaymentLifecycleSteps(viewModel.steps)
+        setupCreateCardPaymentUseCasFailure()
+
+        viewModel.tokeniseCard()
+        assertFalse(viewModel.steps.ended)
+        viewModel.stateFlow.first { it is CardDetailsUIState.Error }
+        advanceUntilIdle()
+        assertTrue(viewModel.steps.ended)
+        lifecycle.onStop(mockk())
+        lifecycle.onStart(mockk())
+
+        setupCreateCardPaymentUseCaseSuccess()
+        viewModel.tokeniseCard()
+        assertFalse(viewModel.steps.ended)
+        viewModel.stateFlow.first { it is CardDetailsUIState.Success }
+        advanceUntilIdle()
+        assertTrue(viewModel.steps.ended)
+        lifecycle.onStop(mockk())
+        lifecycle.onStart(mockk())
+
+        assertEquals(
+            listOf("token_request_started", "widget_failed", "token_request_started"),
+            telemetry.paymentSteps.map { it.name }
+        )
+    }
+
+    @Test
+    fun `a lifecycle stop while the token request is in flight reports app_backgrounded`() = runTest {
+        val lifecycle = PaymentLifecycleSteps(viewModel.steps)
+        coEvery {
+            createCardPaymentUseCase(MobileSDKTestConstants.General.MOCK_ACCESS_TOKEN, any())
+        } coAnswers {
+            lifecycle.onStop(mockk())
+            Result.success(TokenDetails(token = MobileSDKTestConstants.Card.MOCK_CARD_TOKEN, type = "token"))
+        }
+
+        viewModel.tokeniseCard()
+        viewModel.stateFlow.first { it is CardDetailsUIState.Success }
+        advanceUntilIdle()
+
+        assertEquals(listOf("token_request_started", "app_backgrounded"), telemetry.paymentSteps.map { it.name })
+        assertTrue(telemetry.paymentSteps.all { it.terminalIndex == null })
+    }
+
+    @Test
+    fun `the card widget reports its lifecycle once, after its state effect`() {
+        val source = WidgetSourceScan.read("feature/card/presentation/CardDetailsWidget.kt")
+        val afterStateEffect = source.substringAfter("LaunchedEffect(uiState) {", missingDelimiterValue = "")
+
+        assertEquals(1, WidgetSourceScan.count(source, "ReportPaymentLifecycle("))
+        assertEquals(1, WidgetSourceScan.count(afterStateEffect, "ReportPaymentLifecycle(viewModel.steps)"))
     }
 
     // endregion
