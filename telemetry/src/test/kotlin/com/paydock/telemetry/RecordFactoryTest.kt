@@ -341,6 +341,135 @@ internal class RecordFactoryTest {
     }
 
     @Test
+    fun paymentStep_writesEachFieldToItsKey_inRecordKeysOrder() {
+        val record = create(
+            TelemetryEvent.PaymentStep(
+                widget = "Standalone3DSWidget",
+                paymentId = PAYMENT_ID,
+                name = "widget_failed",
+                seq = 9,
+                elapsedMs = 30_012,
+                charge3dsId = CHARGE_ID,
+                durationMs = 870,
+                count = 2,
+                reason = "sdk_error",
+                source = "poll",
+                errorName = "TypeError",
+                terminalIndex = 1,
+                pageId = PAGE_ID,
+                clientSdkVersion = "1.127.2",
+                threeDSStatus = "error",
+                threeDSErrorCode = "invalid_transaction",
+                threeDSProcessCode = "ACS-101.2",
+                inBackground = true,
+                didCrash = false,
+                payPalErrorCode = 3,
+                payPalErrorDomain = "PayPalClientErrorDomain",
+                errorCode = "WebViewException",
+                serverAddress = "widget.paydock.com",
+                httpStatus = 503,
+                errorType = TelemetryEvent.TransportKind.TLS,
+                apiStatus = 422,
+                apiErrorCode = "validation_error"
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "event.name" to Str("paydock.payment.step"),
+                "session.id" to Str(SESSION_ID),
+                "log.record.uid" to Str("$SESSION_ID-4"),
+                "network.connection.type" to Str("cell"),
+                "paydock.widget" to Str("Standalone3DSWidget"),
+                "paydock.error.code" to Str("WebViewException"),
+                "server.address" to Str("widget.paydock.com"),
+                "http.response.status_code" to Num(503),
+                "error.type" to Str("tls"),
+                "paydock.api.status" to Num(422),
+                "paydock.api.error.code" to Str("validation_error"),
+                "paydock.payment.id" to Str(PAYMENT_ID),
+                "paydock.3ds.charge_id" to Str(CHARGE_ID),
+                "paydock.step.name" to Str("widget_failed"),
+                "paydock.step.seq" to Num(9),
+                "paydock.step.elapsed_ms" to Num(30_012),
+                "paydock.step.duration_ms" to Num(870),
+                "paydock.step.count" to Num(2),
+                "paydock.step.reason" to Str("sdk_error"),
+                "paydock.step.source" to Str("poll"),
+                "paydock.step.error_name" to Str("TypeError"),
+                "paydock.step.terminal_index" to Num(1),
+                "paydock.page.id" to Str(PAGE_ID),
+                "paydock.client_sdk.version" to Str("1.127.2"),
+                "paydock.3ds.status" to Str("error"),
+                "paydock.3ds.error.code" to Str("invalid_transaction"),
+                "paydock.3ds.error.process_code" to Str("ACS-101.2"),
+                "paydock.app.in_background" to Bool(true),
+                "paydock.webview.did_crash" to Bool(false),
+                "paydock.paypal.error.code" to Num(3),
+                "paydock.paypal.error.domain" to Str("PayPalClientErrorDomain")
+            ),
+            record.attributes.map { it.key to it.value }
+        )
+        val order = Allowlist.RECORD_KEYS.keys.toList()
+        assertEquals(record.attributes.map { it.key }.sortedBy { order.indexOf(it) }, record.attributes.map { it.key })
+        assertEquals("paydock.payment.step · Standalone3DSWidget · widget_failed", record.body)
+    }
+
+    @Test
+    fun paymentStep_writesNothingForANullOrEmptyField() {
+        val bare = create(TelemetryEvent.PaymentStep("CardDetailsWidget", PAYMENT_ID, "widget_removed", 1, 0))
+        val empty = create(
+            TelemetryEvent.PaymentStep(
+                widget = "CardDetailsWidget",
+                paymentId = PAYMENT_ID,
+                name = "widget_removed",
+                seq = 1,
+                elapsedMs = 0,
+                charge3dsId = "",
+                reason = "",
+                source = "",
+                errorName = "",
+                pageId = "",
+                clientSdkVersion = "",
+                threeDSStatus = "",
+                threeDSErrorCode = "",
+                threeDSProcessCode = "",
+                payPalErrorDomain = "",
+                errorCode = "",
+                serverAddress = "",
+                apiErrorCode = ""
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "event.name",
+                "session.id",
+                "log.record.uid",
+                "network.connection.type",
+                "paydock.widget",
+                "paydock.payment.id",
+                "paydock.step.name",
+                "paydock.step.seq",
+                "paydock.step.elapsed_ms"
+            ),
+            bare.attributes.map { it.key }
+        )
+        assertEquals(bare, empty)
+    }
+
+    @Test
+    fun paymentStep_writesTheTransportKindValue_asTheErrorType() {
+        TelemetryEvent.TransportKind.entries.forEach { kind ->
+            val record = create(
+                TelemetryEvent.PaymentStep("Standalone3DSWidget", PAYMENT_ID, "widget_failed", 4, 12, errorType = kind)
+            )
+
+            assertEquals(Str(kind.value), record.value("error.type"))
+        }
+    }
+
+    @Test
     fun paymentFinished_carriesTheChargeIdAfterTheDuration_andWithoutOne_none() {
         val with = create(
             TelemetryEvent.PaymentFinished(
@@ -421,5 +550,6 @@ internal class RecordFactoryTest {
         const val OCCURRED_AT = 1_793_851_121_000L
         const val PAYMENT_ID = "9b2e4f61-7c3a-4d58-a1e9-3f0d6b8c2a17"
         const val CHARGE_ID = "6741b9c2e4a17f0d3c5b8a9e"
+        const val PAGE_ID = "b4d7e2a9-6c13-4f85-9a0e-2d8c5f7b1a36"
     }
 }

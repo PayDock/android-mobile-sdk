@@ -73,12 +73,28 @@ internal object Allowlist {
         // Payment step (§ 5.10)
         "paydock.step.name" to AttributeValue.Str::class,
         "paydock.step.seq" to AttributeValue.Num::class,
-        "paydock.step.elapsed_ms" to AttributeValue.Num::class
+        "paydock.step.elapsed_ms" to AttributeValue.Num::class,
+        "paydock.step.duration_ms" to AttributeValue.Num::class,
+        "paydock.step.count" to AttributeValue.Num::class,
+        "paydock.step.reason" to AttributeValue.Str::class,
+        "paydock.step.source" to AttributeValue.Str::class,
+        "paydock.step.error_name" to AttributeValue.Str::class,
+        "paydock.step.terminal_index" to AttributeValue.Num::class,
+        "paydock.page.id" to AttributeValue.Str::class,
+        "paydock.client_sdk.version" to AttributeValue.Str::class,
+        "paydock.3ds.status" to AttributeValue.Str::class,
+        "paydock.3ds.error.code" to AttributeValue.Str::class,
+        "paydock.3ds.error.process_code" to AttributeValue.Str::class,
+        "paydock.app.in_background" to AttributeValue.Bool::class,
+        "paydock.webview.did_crash" to AttributeValue.Bool::class,
+        "paydock.paypal.error.code" to AttributeValue.Num::class,
+        "paydock.paypal.error.domain" to AttributeValue.Str::class
     )
 
     private const val SESSION_ID = "session.id"
     private const val RECORD_UID = "log.record.uid"
     private const val PAYMENT_ID = "paydock.payment.id"
+    private const val PAGE_ID = "paydock.page.id"
     private const val UUID_PATTERN = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     private const val CARD_MIN_DIGITS = 13
     private const val CARD_MAX_DIGITS = 19
@@ -101,8 +117,21 @@ internal object Allowlist {
     private val TEMPLATE_SHAPE = Regex("""/|(?:/$SEGMENT)+""")
     private val GROUP_KEY_SHAPE = Regex("""http [A-Z]+ (?:/|(?:/$SEGMENT)+) [0-9]{3}""")
 
+    private val STEP_VALUE = Regex("[a-z_]{1,40}")
+    private val THREE_DS_CODE = Regex("[A-Za-z0-9_.-]{1,64}")
+
     /** The keys whose string value must match a shape of its own (§ 5.10). */
-    private val VALUE_SHAPES: Map<String, Regex> = mapOf("paydock.step.name" to Regex("[a-z_]{1,40}"))
+    private val VALUE_SHAPES: Map<String, Regex> = mapOf(
+        "paydock.step.name" to STEP_VALUE,
+        "paydock.step.reason" to STEP_VALUE,
+        "paydock.step.source" to STEP_VALUE,
+        "paydock.step.error_name" to Regex("[A-Za-z]{1,40}"),
+        "paydock.client_sdk.version" to Regex("[0-9A-Za-z.+-]{1,32}"),
+        "paydock.3ds.status" to STEP_VALUE,
+        "paydock.3ds.error.code" to THREE_DS_CODE,
+        "paydock.3ds.error.process_code" to THREE_DS_CODE,
+        "paydock.paypal.error.domain" to Regex("[A-Za-z0-9_.]{1,64}")
+    )
 
     /**
      * Keeps the attributes whose key is listed, whose value has the key's type and, for a string, passes its
@@ -143,10 +172,10 @@ internal object Allowlist {
             text == null -> true
             attribute.key == SESSION_ID -> UUID.matches(text)
             attribute.key == RECORD_UID -> RECORD_UID_FORMAT.matchEntire(text)?.groupValues?.get(1) == sessionId
-            attribute.key == PAYMENT_ID -> UUID.matches(text)
+            attribute.key == PAYMENT_ID || attribute.key == PAGE_ID -> UUID.matches(text)
             attribute.key == URL_TEMPLATE -> TEMPLATE_SHAPE.matches(text)
             attribute.key == GROUP_KEY -> GROUP_KEY_SHAPE.matches(text)
-            shape != null -> shape.matches(text)
+            shape != null -> shape.matches(text) && !isSensitive(text)
             else -> !isSensitive(text)
         }
     }

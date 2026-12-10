@@ -1,0 +1,19 @@
+{
+  "time": "2026-11-18T02:34:12.480Z",
+  "builtTime": "2026-11-18T02:34:12.480Z",
+  "sentTime": "2026-11-18T02:34:18.480Z",
+  "sessionId": "5d0c3b8e-2f71-4a96-8e04-6b1a9c7d2e53",
+  "connection": "wifi",
+  "sequence": 6,
+  "event": {
+    "type": "PaymentStep",
+    "widget": "PayPalWidget",
+    "paymentId": "a6f2d8c4-1e7b-4935-8c0a-5b9e3d7f2a41",
+    "name": "approval_failed",
+    "seq": 4,
+    "elapsedMs": 15230,
+    "reason": "sdk_error",
+    "payPalErrorCode": 3,
+    "payPalErrorDomain": "PayPalClientErrorDomain"
+  }
+}

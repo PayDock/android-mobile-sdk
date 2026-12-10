@@ -123,7 +123,40 @@ internal object RecordFactory {
         values["paydock.step.name"] = Str(event.name)
         values["paydock.step.seq"] = Num(event.seq.toLong())
         values["paydock.step.elapsed_ms"] = Num(event.elapsedMs)
+        values.putNumber("paydock.step.duration_ms", event.durationMs)
+        values.putNumber("paydock.step.count", event.count)
+        values.putText("paydock.step.reason", event.reason)
+        values.putText("paydock.step.source", event.source)
+        values.putText("paydock.step.error_name", event.errorName)
+        values.putNumber("paydock.step.terminal_index", event.terminalIndex)
+        values.putText("paydock.page.id", event.pageId)
+        values.putText("paydock.client_sdk.version", event.clientSdkVersion)
+        values.putText("paydock.3ds.status", event.threeDSStatus)
+        values.putText("paydock.3ds.error.code", event.threeDSErrorCode)
+        values.putText("paydock.3ds.error.process_code", event.threeDSProcessCode)
+        values.putFlag("paydock.app.in_background", event.inBackground)
+        values.putFlag("paydock.webview.did_crash", event.didCrash)
+        values.putNumber("paydock.paypal.error.code", event.payPalErrorCode)
+        values.putText("paydock.paypal.error.domain", event.payPalErrorDomain)
+        values.putText("paydock.error.code", event.errorCode)
+        values.putText("server.address", event.serverAddress)
+        values.putNumber("http.response.status_code", event.httpStatus)
+        values.putText("error.type", event.errorType?.value)
+        values.putNumber("paydock.api.status", event.apiStatus)
+        values.putText("paydock.api.error.code", event.apiErrorCode)
         return Shape("paydock.payment.step", Severity.INFO)
+    }
+
+    private fun MutableMap<String, AttributeValue>.putText(key: String, value: String?) {
+        value.nonEmpty()?.let { this[key] = Str(it) }
+    }
+
+    private fun MutableMap<String, AttributeValue>.putNumber(key: String, value: Number?) {
+        value?.let { this[key] = Num(it.toLong()) }
+    }
+
+    private fun MutableMap<String, AttributeValue>.putFlag(key: String, value: Boolean?) {
+        value?.let { this[key] = Bool(it) }
     }
 
     private fun networkShape(event: TelemetryEvent.NetworkFailure, values: MutableMap<String, AttributeValue>): Shape {

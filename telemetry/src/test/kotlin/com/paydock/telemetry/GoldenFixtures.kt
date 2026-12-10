@@ -144,20 +144,45 @@ internal object GoldenFixtures {
             charge3dsId = json.string("charge3dsId"),
             flow = json.string("flow")?.let { flow -> TelemetryEvent.ThreeDSFlow.entries.single { it.value == flow } }
         )
-        "PaymentStep" -> TelemetryEvent.PaymentStep(
-            widget = json.string("widget")!!,
-            paymentId = json.string("paymentId")!!,
-            name = json.string("name")!!,
-            seq = json.getValue("seq").jsonPrimitive.int,
-            elapsedMs = json.getValue("elapsedMs").jsonPrimitive.long,
-            charge3dsId = json.string("charge3dsId")
-        )
+        "PaymentStep" -> paymentStep(json)
         "Dropped" -> TelemetryEvent.Dropped(
             reason = TelemetryEvent.DroppedReason.entries.single { it.value == json.string("reason") },
             count = json.getValue("count").jsonPrimitive.int
         )
         else -> error("unknown fixture event type $type")
     }
+
+    private fun paymentStep(json: JsonObject) = TelemetryEvent.PaymentStep(
+        widget = json.string("widget")!!,
+        paymentId = json.string("paymentId")!!,
+        name = json.string("name")!!,
+        seq = json.getValue("seq").jsonPrimitive.int,
+        elapsedMs = json.getValue("elapsedMs").jsonPrimitive.long,
+        charge3dsId = json.string("charge3dsId"),
+        durationMs = json["durationMs"]?.jsonPrimitive?.long,
+        count = json["count"]?.jsonPrimitive?.int,
+        reason = json.string("reason"),
+        source = json.string("source"),
+        errorName = json.string("errorName"),
+        terminalIndex = json["terminalIndex"]?.jsonPrimitive?.int,
+        pageId = json.string("pageId"),
+        clientSdkVersion = json.string("clientSdkVersion"),
+        threeDSStatus = json.string("status3ds"),
+        threeDSErrorCode = json.string("errorCode3ds"),
+        threeDSProcessCode = json.string("processCode3ds"),
+        inBackground = json["inBackground"]?.jsonPrimitive?.boolean,
+        didCrash = json["didCrash"]?.jsonPrimitive?.boolean,
+        payPalErrorCode = json["payPalErrorCode"]?.jsonPrimitive?.int,
+        payPalErrorDomain = json.string("payPalErrorDomain"),
+        errorCode = json.string("code"),
+        serverAddress = json.string("serverAddress"),
+        httpStatus = json["httpStatus"]?.jsonPrimitive?.int,
+        errorType = json.string("errorType")?.let { type ->
+            TelemetryEvent.TransportKind.entries.single { it.value == type }
+        },
+        apiStatus = json["apiStatus"]?.jsonPrimitive?.int,
+        apiErrorCode = json.string("apiErrorCode")
+    )
 
     private fun networkError(json: JsonObject): TelemetryEvent.NetworkError = when (val kind = json.string("kind")) {
         "http" -> TelemetryEvent.NetworkError.HttpStatus(json.getValue("status").jsonPrimitive.int)

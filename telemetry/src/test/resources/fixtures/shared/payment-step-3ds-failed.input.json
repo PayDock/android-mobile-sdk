@@ -1,0 +1,22 @@
+{
+  "time": "2026-11-20T03:15:42.960Z",
+  "builtTime": "2026-11-20T03:15:42.960Z",
+  "sentTime": "2026-11-20T03:15:48.960Z",
+  "sessionId": "8e41c2d7-3b9f-4a65-9c18-5f2a7d0e6b34",
+  "connection": "cell",
+  "sequence": 12,
+  "event": {
+    "type": "PaymentStep",
+    "widget": "Standalone3DSWidget",
+    "paymentId": "3c8f1a6e-9d42-4b75-a0e3-7f5b2c9d1e64",
+    "charge3dsId": "6741b9c2e4a17f0d3c5b8a9e",
+    "name": "widget_failed",
+    "seq": 4,
+    "elapsedMs": 30012,
+    "code": "WebViewException",
+    "serverAddress": "widget.paydock.com",
+    "errorType": "timeout",
+    "terminalIndex": 1,
+    "inBackground": true
+  }
+}

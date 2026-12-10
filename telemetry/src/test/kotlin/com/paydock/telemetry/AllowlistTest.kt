@@ -275,6 +275,60 @@ internal class AllowlistTest {
         }
     }
 
+    @Test
+    fun filter_keepsEveryStepField_ofItsShape() {
+        val kept = filtered(fullStep())
+
+        val keys = kept.attributes.map { it.key }
+        assertEquals(31, keys.size)
+        assertTrue(keys.containsAll(Allowlist.RECORD_KEYS.keys.toList().takeLast(18)))
+        assertBodyIsClean(kept)
+    }
+
+    @Test
+    fun filter_keepsAUuidPageId_thatLooksLikeACardNumber_andDropsANonUuid() {
+        val (luhnPassing, _) = luhnPassingIds()
+
+        val kept = filtered(fullStep().copy(pageId = luhnPassing))
+        val dropped = filtered(fullStep().copy(pageId = "$luhnPassing-7"))
+
+        assertEquals(Str(luhnPassing), kept.value("paydock.page.id"))
+        assertEquals(null, dropped.value("paydock.page.id"))
+        assertEquals(kept.attributes.map { it.key } - "paydock.page.id", dropped.attributes.map { it.key })
+    }
+
+    @Test
+    fun filter_dropsAStepValueOfAnotherShape_andKeepsTheRecord() {
+        val url = "https://widget.paydock.com/3ds?token=abc"
+        val cases: List<Pair<String, TelemetryEvent.PaymentStep>> = listOf(
+            "paydock.3ds.error.code" to fullStep().copy(threeDSErrorCode = "Transaction timed out at the ACS"),
+            "paydock.3ds.error.code" to fullStep().copy(threeDSErrorCode = "a".repeat(65)),
+            "paydock.3ds.error.code" to fullStep().copy(threeDSErrorCode = cardNumber),
+            "paydock.3ds.error.process_code" to fullStep().copy(threeDSProcessCode = "see $url"),
+            "paydock.step.error_name" to fullStep().copy(errorName = url),
+            "paydock.step.error_name" to fullStep().copy(errorName = "Type Error"),
+            "paydock.page.id" to fullStep().copy(pageId = "page-1"),
+            "paydock.client_sdk.version" to fullStep().copy(clientSdkVersion = "1.127.2 beta"),
+            "paydock.client_sdk.version" to fullStep().copy(clientSdkVersion = "1".repeat(33)),
+            "paydock.step.reason" to fullStep().copy(reason = "The user closed it"),
+            "paydock.step.source" to fullStep().copy(source = "Poll"),
+            "paydock.3ds.status" to fullStep().copy(threeDSStatus = "authentication failed"),
+            "paydock.paypal.error.domain" to fullStep().copy(payPalErrorDomain = "PayPal error: $EMAIL"),
+            "paydock.error.code" to fullStep().copy(errorCode = EMAIL),
+            "server.address" to fullStep().copy(serverAddress = cardNumber),
+            "paydock.api.error.code" to fullStep().copy(apiErrorCode = EMAIL)
+        )
+
+        val full = filtered(fullStep()).attributes.map { it.key }
+        cases.forEach { (key, step) ->
+            val dropped = filtered(step)
+
+            assertEquals(key, full - key, dropped.attributes.map { it.key })
+            assertEquals(key, "paydock.payment.step · Standalone3DSWidget · widget_failed", dropped.body)
+            assertBodyIsClean(dropped)
+        }
+    }
+
     /** D25: a Paydock 3DS charge ID is kept; a sensitive value under `paydock.3ds.charge_id` is dropped. */
     @Test
     fun filter_keepsAChargeId_andDropsASensitiveOne() {
@@ -441,16 +495,16 @@ internal class AllowlistTest {
     @Test
     fun keys_matchTheSpecLists() {
         assertEquals(RESOURCE_TYPES.keys.toList(), Allowlist.RESOURCE_KEYS)
-        assertEquals(38, Allowlist.RECORD_KEYS.size)
+        assertEquals(53, Allowlist.RECORD_KEYS.size)
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.dropped.count"])
         assertEquals(
             listOf(
-                "paydock.payment.duration_ms",
-                "paydock.3ds.charge_id",
-                "paydock.3ds.flow",
-                "paydock.step.name",
-                "paydock.step.seq",
-                "paydock.step.elapsed_ms"
+                "paydock.3ds.error.code",
+                "paydock.3ds.error.process_code",
+                "paydock.app.in_background",
+                "paydock.webview.did_crash",
+                "paydock.paypal.error.code",
+                "paydock.paypal.error.domain"
             ),
             Allowlist.RECORD_KEYS.keys.toList().takeLast(6)
         )
@@ -462,6 +516,29 @@ internal class AllowlistTest {
         assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.step.name"])
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.step.seq"])
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.step.elapsed_ms"])
+        assertEquals(
+            listOf(
+                "paydock.step.name" to Str::class,
+                "paydock.step.seq" to Num::class,
+                "paydock.step.elapsed_ms" to Num::class,
+                "paydock.step.duration_ms" to Num::class,
+                "paydock.step.count" to Num::class,
+                "paydock.step.reason" to Str::class,
+                "paydock.step.source" to Str::class,
+                "paydock.step.error_name" to Str::class,
+                "paydock.step.terminal_index" to Num::class,
+                "paydock.page.id" to Str::class,
+                "paydock.client_sdk.version" to Str::class,
+                "paydock.3ds.status" to Str::class,
+                "paydock.3ds.error.code" to Str::class,
+                "paydock.3ds.error.process_code" to Str::class,
+                "paydock.app.in_background" to Bool::class,
+                "paydock.webview.did_crash" to Bool::class,
+                "paydock.paypal.error.code" to Num::class,
+                "paydock.paypal.error.domain" to Str::class
+            ),
+            Allowlist.RECORD_KEYS.entries.toList().takeLast(18).map { it.key to it.value }
+        )
         assertEquals(Bool::class, Allowlist.RECORD_KEYS["paydock.exception.in_sdk"])
         assertEquals(Str::class, Allowlist.RECORD_KEYS[SendStamp.OCCURRED_AT])
         val order = Allowlist.RECORD_KEYS.keys.toList()
@@ -534,6 +611,36 @@ internal class AllowlistTest {
         )
     )
 
+    private fun fullStep() = TelemetryEvent.PaymentStep(
+        widget = "Standalone3DSWidget",
+        paymentId = PAYMENT_ID,
+        name = "widget_failed",
+        seq = 9,
+        elapsedMs = 30_012,
+        charge3dsId = CHARGE_ID,
+        durationMs = 870,
+        count = 2,
+        reason = "sdk_error",
+        source = "poll",
+        errorName = "TypeError",
+        terminalIndex = 1,
+        pageId = OTHER_SESSION_ID,
+        clientSdkVersion = "1.127.2",
+        threeDSStatus = "error",
+        threeDSErrorCode = "invalid_transaction",
+        threeDSProcessCode = "ACS-101.2",
+        inBackground = true,
+        didCrash = false,
+        payPalErrorCode = 3,
+        payPalErrorDomain = "PayPalClientErrorDomain",
+        errorCode = "WebViewException",
+        serverAddress = "widget.paydock.com",
+        httpStatus = 503,
+        errorType = TelemetryEvent.TransportKind.TIMEOUT,
+        apiStatus = 422,
+        apiErrorCode = "validation_error"
+    )
+
     private fun recordsOf(json: String) = Json.parseToJsonElement(json).jsonObject.getValue("resourceLogs").jsonArray
         .flatMap { it.jsonObject.getValue("scopeLogs").jsonArray }
         .flatMap { it.jsonObject.getValue("logRecords").jsonArray }
@@ -575,7 +682,8 @@ internal class AllowlistTest {
             TelemetryEvent.WidgetOpened("CardDetailsWidget"),
             TelemetryEvent.PaymentStarted("CardDetailsWidget", PAYMENT_ID),
             TelemetryEvent.PaymentStarted("Standalone3DSWidget", PAYMENT_ID, CHARGE_ID),
-            TelemetryEvent.PaymentStep("Standalone3DSWidget", PAYMENT_ID, "challenge_started", 7, 3_120, CHARGE_ID)
+            TelemetryEvent.PaymentStep("Standalone3DSWidget", PAYMENT_ID, "challenge_started", 7, 3_120, CHARGE_ID),
+            fullStep()
         ) + PaymentOutcome.entries.flatMap {
             listOf(
                 TelemetryEvent.PaymentFinished("CardDetailsWidget", PAYMENT_ID, it, "TokenisingCardException", 2_215),
