@@ -648,6 +648,32 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
         assertEquals(1, WidgetSourceScan.count(helper, "it.failPayment(widget, it.startPayment(widget), error)"))
     }
 
+    @Test
+    fun `the page finish reads the Client SDK version before its step`() {
+        val source = WidgetSourceScan.read("feature/threeDS/standalone/presentation/Standalone3DSWidget.kt")
+        val pageFinished = WidgetSourceScan.between(source, "onPageFinished = { webView ->", "onClientSdkLoadFailed = {")
+
+        assertEquals(1, WidgetSourceScan.count(pageFinished, "ClientSdkVersionReader.read(webView)"))
+        val step = "viewModel.steps.step(\"page_finished\")"
+        assertEquals(1, WidgetSourceScan.count(source, step))
+        assertTrue(pageFinished.indexOf("ClientSdkVersionReader.read(") < pageFinished.indexOf(step))
+    }
+
+    @Test
+    fun `the Client SDK load failure is handed to the web view client before its step, which carries the script's host only`() {
+        val webView = WidgetSourceScan.read("feature/threeDS/standalone/presentation/ui/StandaloneThreeDSWebView.kt")
+        val guard = WidgetSourceScan.between(webView, "ClientSdkLoadGuardBridge(jsInterface) {", "JS_BRIDGE_NAME")
+        val handOff = "webView.post { currentClient.reportClientSdkLoadFailed(currentClientSdkScriptUrl) }"
+        val widget = WidgetSourceScan.read("feature/threeDS/standalone/presentation/Standalone3DSWidget.kt")
+        val step = WidgetSourceScan.between(widget, "onClientSdkLoadFailed = {", "onRendererGone = { didCrash ->")
+
+        assertEquals(1, WidgetSourceScan.count(guard, handOff))
+        assertEquals(1, WidgetSourceScan.count(guard, "runCatching { onClientSdkLoadFailed() }"))
+        assertTrue(guard.indexOf(handOff) < guard.indexOf("onClientSdkLoadFailed()"))
+        assertEquals(1, WidgetSourceScan.count(widget, "viewModel.steps.step(\"client_sdk_load_failed\")"))
+        assertEquals(1, WidgetSourceScan.count(step, "SdkWebViewClient.describeUrl(widgetConfig.jsLibraryUrl).takeIf { it != \"unknown\" }"))
+    }
+
     // endregion
 
     /**

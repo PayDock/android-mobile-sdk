@@ -82,6 +82,7 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
     onRendererGone: (didCrash: Boolean) -> Unit = {},
     clientSdkScriptUrl: String? = null,
     onPageFinished: ((WebView) -> Unit)? = null,
+    onClientSdkLoadFailed: () -> Unit = {},
     onWebViewError: (code: Int, message: String, host: String?) -> Unit,
 ) {
     // Get the current context
@@ -209,6 +210,7 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
                         // The page's clientSdkLoadFailed report ends the session; the widget's events reach jsBridge.
                         ClientSdkLoadGuardBridge(jsInterface) {
                             webView.post { currentClient.reportClientSdkLoadFailed(currentClientSdkScriptUrl) }
+                            runCatching { onClientSdkLoadFailed() }
                         },
                         MobileSDKConstants.JS_BRIDGE_NAME
                     )

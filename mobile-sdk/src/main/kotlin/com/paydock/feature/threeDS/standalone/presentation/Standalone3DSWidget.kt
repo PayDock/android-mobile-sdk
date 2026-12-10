@@ -28,6 +28,7 @@ import com.paydock.designsystems.components.loader.SdkOverlayLoader
 import com.paydock.designsystems.components.web.config.WidgetConfig
 import com.paydock.designsystems.components.web.utils.ClientSdkVersionReader
 import com.paydock.designsystems.components.web.utils.HtmlWidgetBuilder
+import com.paydock.designsystems.components.web.utils.SdkWebViewClient
 import com.paydock.feature.threeDS.common.domain.integration.ThreeDSConfig
 import com.paydock.feature.threeDS.common.domain.model.ui.enums.TokenFormat
 import com.paydock.feature.threeDS.common.presentation.utils.ThreeDSTokenUtils
@@ -171,7 +172,20 @@ private fun Standalone3DSContent(
             // So does a missing Client SDK (the page's clientSdkLoadFailed report), e.g. an HTML page served instead.
             clientSdkScriptUrl = widgetConfig.jsLibraryUrl,
             // Keep the Client SDK version the page loaded
-            onPageFinished = ClientSdkVersionReader::read,
+            onPageFinished = { webView ->
+                ClientSdkVersionReader.read(webView)
+                viewModel.steps.step("page_finished") { event, _ ->
+                    event.copy(charge3dsId = charge3dsId?.ifEmpty { null })
+                }
+            },
+            onClientSdkLoadFailed = {
+                viewModel.steps.step("client_sdk_load_failed") { event, _ ->
+                    event.copy(
+                        charge3dsId = charge3dsId?.ifEmpty { null },
+                        serverAddress = SdkWebViewClient.describeUrl(widgetConfig.jsLibraryUrl).takeIf { it != "unknown" },
+                    )
+                }
+            },
             onRendererGone = { didCrash ->
                 updateLoading(false)
                 val failure = Standalone3DSException.RenderProcessGoneException(
