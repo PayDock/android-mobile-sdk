@@ -84,6 +84,8 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
     clientSdkScriptUrl: String? = null,
     onPageFinished: ((WebView) -> Unit)? = null,
     onClientSdkLoadFailed: () -> Unit = {},
+    onPageStarted: () -> Unit = {},
+    onResourceLoadFailed: (host: String?, statusCode: Int?, errorCode: Int?) -> Unit = { _, _, _ -> },
     onWebViewError: (code: Int, message: String, host: String?) -> Unit,
 ) {
     // Get the current context
@@ -97,6 +99,8 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
     var rendererGone by remember { mutableStateOf(false) }
     val currentOnRendererGone by rememberUpdatedState(onRendererGone)
     val currentOnPageFinished by rememberUpdatedState(onPageFinished)
+    val currentOnPageStarted by rememberUpdatedState(onPageStarted)
+    val currentOnResourceLoadFailed by rememberUpdatedState(onResourceLoadFailed)
 
     // Load the initial URL (or HTML data) using LaunchedEffect.
     // This ensures the URL is loaded only when `webUrl` or `data` changes,
@@ -150,6 +154,10 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
             onRendererGone = { didCrash ->
                 rendererGone = true
                 currentOnRendererGone(didCrash)
+            },
+            onPageStarted = { currentOnPageStarted() },
+            onResourceLoadFailed = { host, statusCode, errorCode ->
+                currentOnResourceLoadFailed(host, statusCode, errorCode)
             },
         )
     }

@@ -189,6 +189,8 @@ private fun Standalone3DSContent(
                     )
                 }
             },
+            onPageStarted = viewModel::pageLoadStartedStep,
+            onResourceLoadFailed = viewModel::resourceLoadFailedStep,
             onRendererGone = { didCrash ->
                 updateLoading(false)
                 val failure = Standalone3DSException.RenderProcessGoneException(

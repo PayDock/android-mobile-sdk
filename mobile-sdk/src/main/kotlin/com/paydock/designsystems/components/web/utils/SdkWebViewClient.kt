@@ -46,6 +46,8 @@ internal class SdkWebViewClient(
     private val isSubResourceNetworkErrorFatal: (host: String?) -> Boolean = { true },
     private val criticalResourceUrls: Set<String> = emptySet(),
     private val onRendererGone: ((didCrash: Boolean) -> Unit)? = null,
+    private val onPageStarted: (() -> Unit)? = null,
+    private val onResourceLoadFailed: ((host: String?, statusCode: Int?, errorCode: Int?) -> Unit)? = null,
 ) : AccompanistWebViewClient() {
 
     companion object {
@@ -151,6 +153,7 @@ internal class SdkWebViewClient(
             criticalErrorOccurredInSession = false
             currentMainUrl = url
         }
+        runCatching { onPageStarted?.invoke() }
     }
 
     /**
@@ -231,6 +234,9 @@ internal class SdkWebViewClient(
                     "Non-Fatal sub-resource error (code $errorCode, host: ${describeFailedRequest(request?.url)}): $errorMessage"
                 )
             }
+            if (!isErrorFatalForSession && !isMainFrame) {
+                runCatching { onResourceLoadFailed?.invoke(request?.url?.host, null, errorCode) }
+            }
         }
     }
 
@@ -249,6 +255,9 @@ internal class SdkWebViewClient(
     ) {
         super.onReceivedHttpError(view, request, errorResponse)
         val statusCode = errorResponse?.statusCode ?: return
+        if (request?.url?.toString() !in criticalResourceUrls && request?.isForMainFrame != true) {
+            runCatching { onResourceLoadFailed?.invoke(request?.url?.host, statusCode, null) }
+        }
         if (request?.url?.toString() !in criticalResourceUrls) return
         reportCriticalError(
             errorCode = statusCode,

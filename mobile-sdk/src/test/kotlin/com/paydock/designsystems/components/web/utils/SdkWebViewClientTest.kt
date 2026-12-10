@@ -354,6 +354,109 @@ internal class SdkWebViewClientTest {
         assertFalse(client.onRenderProcessGone(webView, rendererGone(crashed = false)))
     }
 
+    @Test
+    fun `a page start calls onPageStarted once`() {
+        var starts = 0
+        val client = stepClient(onPageStarted = { starts += 1 })
+
+        client.onPageStarted(webView, "https://example.com/page?token=secret", null)
+
+        assertEquals(1, starts)
+    }
+
+    @Test
+    fun `a non-fatal sub-resource network error reports its host and error code`() {
+        val failures = mutableListOf<Triple<String?, Int?, Int?>>()
+        val errors = mutableListOf<Int>()
+        val client =
+            stepClient(onError = { errors += it }, onResourceLoadFailed = { h, s, e -> failures += Triple(h, s, e) })
+
+        client.onReceivedError(
+            webView,
+            request("acs.issuer.example", mainFrame = false, path = "/challenge", query = "token=secret"),
+            error(WebViewClient.ERROR_TIMEOUT),
+        )
+        client.onReceivedError(webView, request("acs.issuer.example", mainFrame = false), error(WebViewClient.ERROR_UNKNOWN))
+
+        val expected: List<Triple<String?, Int?, Int?>> = listOf(
+            Triple("acs.issuer.example", null, WebViewClient.ERROR_TIMEOUT),
+            Triple("acs.issuer.example", null, WebViewClient.ERROR_UNKNOWN),
+        )
+        assertEquals(expected, failures)
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun `a non-critical http error reports its host and status`() {
+        val failures = mutableListOf<Triple<String?, Int?, Int?>>()
+        val errors = mutableListOf<Int>()
+        val client =
+            stepClient(onError = { errors += it }, onResourceLoadFailed = { h, s, e -> failures += Triple(h, s, e) })
+
+        client.onReceivedHttpError(
+            webView,
+            request("api.paydock.com", mainFrame = false, path = "/v1/charges", query = "token=secret"),
+            httpError(503),
+        )
+
+        val expected: List<Triple<String?, Int?, Int?>> = listOf(Triple("api.paydock.com", 503, null))
+        assertEquals(expected, failures)
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun `fatal, critical url and main frame failures do not report a resource load failure`() {
+        val failures = mutableListOf<String?>()
+        val errors = mutableListOf<Int>()
+        fun fresh() = stepClient(onError = { errors += it }, onResourceLoadFailed = { h, _, _ -> failures += h })
+
+        fresh().onReceivedError(webView, libraryRequest(), error(WebViewClient.ERROR_HOST_LOOKUP))
+        fresh().onReceivedError(webView, request("example.com", mainFrame = true), error(WebViewClient.ERROR_UNKNOWN))
+        fresh().onReceivedHttpError(webView, libraryRequest(), httpError(404))
+        fresh().onReceivedHttpError(webView, request("example.com", mainFrame = true), httpError(500))
+        SdkWebViewClient(
+            onWebViewError = { code, _, _ -> errors += code },
+            delegateToAccompanist = false,
+            onResourceLoadFailed = { h, _, _ -> failures += h },
+        ).onReceivedError(webView, request("acs.issuer.example", mainFrame = false), error(WebViewClient.ERROR_CONNECT))
+
+        assertTrue(failures.isEmpty())
+        assertEquals(
+            listOf(WebViewClient.ERROR_HOST_LOOKUP, WebViewClient.ERROR_UNKNOWN, 404, WebViewClient.ERROR_CONNECT),
+            errors,
+        )
+    }
+
+    @Test
+    fun `throwing step callbacks change nothing and the error callback still fires once`() {
+        val errors = mutableListOf<Int>()
+        val client = stepClient(
+            onError = { errors += it },
+            onPageStarted = { throw IllegalStateException() },
+            onResourceLoadFailed = { _, _, _ -> throw IllegalStateException() },
+        )
+
+        client.onPageStarted(webView, "https://example.com/", null)
+        client.onReceivedError(webView, request("acs.issuer.example", mainFrame = false), error(WebViewClient.ERROR_TIMEOUT))
+        client.onReceivedHttpError(webView, request("api.paydock.com", mainFrame = false), httpError(500))
+        client.onReceivedError(webView, libraryRequest(), error(WebViewClient.ERROR_HOST_LOOKUP))
+
+        assertEquals(listOf(WebViewClient.ERROR_HOST_LOOKUP), errors)
+    }
+
+    private fun stepClient(
+        onError: (Int) -> Unit = {},
+        onPageStarted: (() -> Unit)? = null,
+        onResourceLoadFailed: ((String?, Int?, Int?) -> Unit)? = null,
+    ) = SdkWebViewClient(
+        onWebViewError = { code, _, _ -> onError(code) },
+        delegateToAccompanist = false,
+        isSubResourceNetworkErrorFatal = { false },
+        criticalResourceUrls = setOf(SCRIPT_URL),
+        onPageStarted = onPageStarted,
+        onResourceLoadFailed = onResourceLoadFailed,
+    )
+
     private fun rendererGone(crashed: Boolean): RenderProcessGoneDetail = mockk {
         every { this@mockk.didCrash() } returns crashed
     }

@@ -367,4 +367,23 @@ internal class Standalone3DSViewModel(
     fun reportWidgetError(error: Throwable, cause: Throwable? = null) {
         telemetry.reportSdkError(error, SdkWidget.STANDALONE_3DS, cause = cause)
     }
+
+    fun pageLoadStartedStep() {
+        steps.step("page_load_started") { step, count -> step.copy(charge3dsId = chargeId, count = count) }
+    }
+
+    fun resourceLoadFailedStep(host: String?, statusCode: Int?, errorCode: Int?) {
+        steps.step("resource_load_failed", limit = RESOURCE_LOAD_FAILED_LIMIT) { step, _ ->
+            step.copy(
+                charge3dsId = chargeId,
+                serverAddress = host?.takeIf { it.isNotEmpty() },
+                httpStatus = statusCode,
+                errorType = webViewErrorType(errorCode),
+            )
+        }
+    }
+
+    private companion object {
+        const val RESOURCE_LOAD_FAILED_LIMIT = 5
+    }
 }
