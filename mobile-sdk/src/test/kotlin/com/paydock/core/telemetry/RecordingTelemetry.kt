@@ -29,6 +29,9 @@ internal class RecordingTelemetry(override val isActive: Boolean = true) : Telem
     val paymentsFinished: List<TelemetryEvent.PaymentFinished>
         get() = synchronized(events) { events.filterIsInstance<TelemetryEvent.PaymentFinished>() }
 
+    val paymentSteps: List<TelemetryEvent.PaymentStep>
+        get() = synchronized(events) { events.filterIsInstance<TelemetryEvent.PaymentStep>() }
+
     override fun report(event: TelemetryEvent) {
         events += event
     }
