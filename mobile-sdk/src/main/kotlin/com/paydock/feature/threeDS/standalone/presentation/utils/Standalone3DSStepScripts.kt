@@ -82,4 +82,11 @@ internal val standalone3DSStepScripts = WidgetStepScripts(
             }
         } catch (e) {}
     """.trimIndent(),
+    scriptFailed = """
+        try {
+            if ($PAGE.errorName === null) {
+                $PAGE.errorName = typeof (e && e.name) === "string" ? e.name : "other";
+            }
+        } catch (ignored) {}
+    """.trimIndent(),
 )

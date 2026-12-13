@@ -14,6 +14,8 @@
   and `gift_card` for `GiftCardWidget`. Before, `type` held an internal class name and gift cards sent `gift_card` in a
   `card_type` field, so Paydock didn't apply its gift card checks.
 - `GiftCardWidget` accepts gift card numbers of 13 to 25 digits. Before, 13-digit numbers were rejected.
+- `Standalone3DSWidget` ends with its load error (`WebViewException`, `code` -1) when the script of its page fails,
+  e.g. the Client SDK rejects the token's content. Before, the widget kept loading and `completion` was never called.
 
 ## [5.8.1] - Unreleased
 

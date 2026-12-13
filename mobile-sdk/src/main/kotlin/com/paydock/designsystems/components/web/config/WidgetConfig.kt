@@ -45,6 +45,12 @@ internal sealed class WidgetConfig {
     open val stepScripts: WidgetStepScripts? = null
 
     /**
+     * Whether an error thrown by the widget's inline script ends the session, through the page's
+     * `pageScriptFailed` report.
+     */
+    open val failOnScriptError: Boolean = false
+
+    /**
      * Abstract method to create the widget initialization script.
      *
      * @return Widget initialization script.
@@ -254,6 +260,8 @@ internal sealed class WidgetConfig {
 
             override val stepScripts: WidgetStepScripts = standalone3DSStepScripts
 
+            override val failOnScriptError: Boolean = true
+
             /**
              * Creates the widget initialization script for standalone 3D Secure.
              *
@@ -270,7 +278,12 @@ internal sealed class WidgetConfig {
     }
 }
 
-internal class WidgetStepScripts(val pageLoaded: String, val clientSdkLoaded: String, val loadCalled: String)
+internal class WidgetStepScripts(
+    val pageLoaded: String,
+    val clientSdkLoaded: String,
+    val loadCalled: String,
+    val scriptFailed: String,
+)
 
 /**
  * The Client SDK script address every widget configuration loads by default, resolved in one place from the

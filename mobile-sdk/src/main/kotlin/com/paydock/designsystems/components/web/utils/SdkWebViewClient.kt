@@ -94,6 +94,9 @@ internal class SdkWebViewClient(
         fun criticalResourceHttpErrorMessage(statusCode: Int): String =
             "Failed to load the payment page (HTTP $statusCode). Please try again later."
 
+        /** User-friendly message for a page whose own script failed. */
+        const val PAGE_SCRIPT_FAILED_MESSAGE = "Failed to load the payment page. Please try again later."
+
         /** String form of [describeFailedRequest]: keeps the host only. */
         fun describeUrl(url: String?): String = url
             ?.substringAfter("://")
@@ -285,6 +288,23 @@ internal class SdkWebViewClient(
             errorName = "clientSdkLoadFailed",
             isMainFrame = false,
             host = scriptUrl?.let(::describeUrl)?.takeIf { it != "unknown" },
+        )
+    }
+
+    /**
+     * Handles the page's `pageScriptFailed` report: the widget's inline script threw, so the page can never
+     * progress. Ends the session through [onWebViewError] with [ERROR_UNKNOWN], at most once per page: a critical
+     * error already reported for the page wins.
+     *
+     * Call it on the main thread, like the WebView's own callbacks.
+     */
+    fun reportPageScriptFailed() {
+        reportCriticalError(
+            errorCode = ERROR_UNKNOWN,
+            errorMessage = PAGE_SCRIPT_FAILED_MESSAGE,
+            errorName = "pageScriptFailed",
+            isMainFrame = true,
+            host = null,
         )
     }
 

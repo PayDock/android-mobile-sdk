@@ -97,8 +97,9 @@ internal class HtmlWidgetBuilderTest {
             assertTrue(html.indexOf("onClientSdkLoadFailed();", globalCheck) in globalCheck..elseBranch)
             assertTrue(elseBranch in globalCheck..widgetScript, "${config.title}: widget script before the else branch")
             assertTrue(widgetScript < load, "${config.title}: widget script order")
+            val catch = if (config.failOnScriptError) """\s*} catch \(e\) \{[^<]*onPageScriptFailed\(\);\s*}""" else ""
             assertTrue(
-                Regex("""^\s*}\s*</script>""").containsMatchIn(afterLoad),
+                Regex("""^$catch\s*}\s*</script>""").containsMatchIn(afterLoad),
                 "${config.title}: the else branch must close right after the widget script"
             )
             assertEquals(1, Regex("var widget = ").findAll(html).count(), "${config.title}: one widget script")
@@ -211,6 +212,63 @@ internal class HtmlWidgetBuilderTest {
             assertFalse(html.contains("mobileSdkStepPage"), config.title)
             assertEquals(3, Regex("<script").findAll(html).count(), config.title)
             assertTrue(Regex("""<body>\s*<div id="widgetContainer">""").containsMatchIn(html), config.title)
+        }
+    }
+
+    @Test
+    fun `the standalone 3DS page guard posts pageScriptFailed over the bridge once and never throws`() {
+        val html = HtmlWidgetBuilder.createHtml(standaloneConfig())
+        val guard = html.substring(html.indexOf("function onPageScriptFailed()"), html.indexOf("<script src="))
+
+        assertTrue(html.indexOf("function onClientSdkLoadFailed()") in 0 until html.indexOf("function onPageScriptFailed()"))
+        assertTrue(guard.contains("if (pageScriptFailedReported) {"))
+        assertTrue(guard.contains("pageScriptFailedReported = true;"))
+        assertTrue(guard.contains("typeof PayDockMobileSDK !== \"undefined\""))
+        assertTrue(guard.contains("PayDockMobileSDK.postMessage(JSON.stringify({ event: \"pageScriptFailed\" }));"))
+        assertTrue(guard.contains("try {") && guard.contains("} catch (e) {"))
+        assertEquals(1, Regex("""event: "pageScriptFailed"""").findAll(html).count())
+    }
+
+    @Test
+    fun `the standalone 3DS page runs the whole inline script in a try whose catch reports the failure`() {
+        val html = HtmlWidgetBuilder.createHtml(standaloneConfig())
+        val elseBranch = html.indexOf("} else {", html.indexOf("if (typeof window.paydock === \"undefined\") {"))
+        val inline = html.substring(elseBranch, html.indexOf("</script>", elseBranch))
+        val caught = inline.substring(inline.indexOf("widget.load();"))
+
+        assertTrue(Regex("""^\} else \{\s*try \{\s*var widget = """).containsMatchIn(inline))
+        assertTrue(Regex("""^widget\.load\(\);\s*\} catch \(e\) \{""").containsMatchIn(caught))
+        assertEquals(1, Regex("""onPageScriptFailed\(\);""").findAll(caught).count())
+        assertTrue(Regex("""onPageScriptFailed\(\);\s*}\s*}\s*$""").containsMatchIn(caught))
+    }
+
+    @Test
+    fun `the catch records the error name for the load_failed step before it reports, and can not throw`() {
+        val html = HtmlWidgetBuilder.createHtml(standaloneConfig())
+        val record = standaloneConfig().stepScripts.scriptFailed
+        val catch = html.indexOf("} catch (e) {", html.indexOf("widget.load();"))
+
+        assertTrue(record.startsWith("try {") && record.endsWith("} catch (ignored) {}"))
+        assertTrue(record.contains("window.mobileSdkStepPage.errorName === null"))
+        assertTrue(record.contains("typeof (e && e.name) === \"string\" ? e.name : \"other\""))
+        assertFalse(record.contains("postStep") || record.contains("postMessage") || record.contains(".message"))
+        assertEquals(1, Regex(Regex.escape(record)).findAll(html).count())
+        assertTrue(html.indexOf(record) in catch until html.indexOf("onPageScriptFailed();", catch))
+        assertTrue(html.indexOf("onPageScriptFailed();", catch) < html.indexOf("step: \"load_failed\""))
+    }
+
+    @Test
+    fun `the MPGS and Click to Pay pages carry no page script guard`() {
+        allConfigs().drop(1).forEach { config ->
+            val html = HtmlWidgetBuilder.createHtml(config)
+            val afterLoad = html.substring(html.indexOf("widget.load();") + "widget.load();".length)
+
+            assertFalse(config.failOnScriptError, config.title)
+            assertFalse(html.contains("pageScriptFailed", ignoreCase = true), config.title)
+            assertEquals(1, Regex("""try \{""").findAll(html).count(), config.title)
+            assertEquals(1, Regex("""catch \(""").findAll(html).count(), config.title)
+            assertTrue(Regex("""\} else \{\s*var widget = """).containsMatchIn(html), config.title)
+            assertTrue(Regex("""^\s*}\s*</script>""").containsMatchIn(afterLoad), config.title)
         }
     }
 

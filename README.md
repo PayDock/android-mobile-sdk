@@ -81,7 +81,8 @@ After a widget page loads, `MobileSDK.getInstance().loadedClientSdkVersion` retu
 reported (e.g. `v1.150.2`), and the SDK logs it at debug level. It is `null` until a page has reported one.
 
 If the Client SDK script fails to load, or loads without providing the Client SDK, the widget ends with its load
-error (`WebViewException`).
+error (`WebViewException`). The standalone 3DS widget also ends with it (`code` -1) when the script of its page
+fails, e.g. the Client SDK rejects the token's content.
 
 **Release order.** A Mobile SDK release that supports a new line ships only after that line's stable alias existss: promote a
 release of the line to the stable alias in the client SDK pipeline. The release pipeline's `check_client_sdk_aliases`

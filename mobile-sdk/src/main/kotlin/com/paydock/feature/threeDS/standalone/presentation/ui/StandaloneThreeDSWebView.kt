@@ -66,7 +66,8 @@ private val OPEN_IN_SAME_WINDOW_SCRIPT = """
  *        The dead WebView is removed from the screen and destroyed straight away.
  * @param clientSdkScriptUrl The Client SDK script the page loads. When the page reports `clientSdkLoadFailed` over
  *        [jsBridge], the session ends through [onWebViewError] with `ERROR_FILE_NOT_FOUND` and the script's host, at
- *        most once per page.
+ *        most once per page. When it reports `pageScriptFailed`, the session ends through [onWebViewError] with
+ *        `ERROR_UNKNOWN` and no host, also at most once per page.
  * @param onPageFinished Called when the page (not a child window) finishes loading.
  * @param onWebViewError Callback to handle WebView errors, with the error code, message and failing host.
  */
@@ -217,7 +218,10 @@ internal fun <T : Any?> StandaloneThreeDSWebView(
                     jsInterface.safeCastAs<SdkJSBridge<*>>()?.setWebViewReference(webView)
                     webView.addJavascriptInterface(
                         // The page's clientSdkLoadFailed report ends the session; the widget's events reach jsBridge.
-                        ClientSdkLoadGuardBridge(jsInterface) {
+                        ClientSdkLoadGuardBridge(
+                            jsInterface,
+                            onPageScriptFailed = { webView.post { currentClient.reportPageScriptFailed() } },
+                        ) {
                             webView.post { currentClient.reportClientSdkLoadFailed(currentClientSdkScriptUrl) }
                             runCatching { onClientSdkLoadFailed() }
                         },

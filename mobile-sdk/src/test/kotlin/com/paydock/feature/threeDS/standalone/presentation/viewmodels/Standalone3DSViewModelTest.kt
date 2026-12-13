@@ -653,7 +653,7 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
     @Test
     fun `the Client SDK load failure is handed to the web view client before its step, which carries the script's host only`() {
         val webView = WidgetSourceScan.read("feature/threeDS/standalone/presentation/ui/StandaloneThreeDSWebView.kt")
-        val guard = WidgetSourceScan.between(webView, "ClientSdkLoadGuardBridge(jsInterface) {", "JS_BRIDGE_NAME")
+        val guard = WidgetSourceScan.between(webView, "ClientSdkLoadGuardBridge(", "JS_BRIDGE_NAME")
         val handOff = "webView.post { currentClient.reportClientSdkLoadFailed(currentClientSdkScriptUrl) }"
         val widget = WidgetSourceScan.read("feature/threeDS/standalone/presentation/Standalone3DSWidget.kt")
         val step = WidgetSourceScan.between(widget, "onClientSdkLoadFailed = {", "onRendererGone = { didCrash ->")
@@ -663,6 +663,16 @@ internal class Standalone3DSViewModelTest : BaseKoinUnitTest() {
         assertTrue(guard.indexOf(handOff) < guard.indexOf("onClientSdkLoadFailed()"))
         assertEquals(1, WidgetSourceScan.count(widget, "viewModel.steps.step(\"client_sdk_load_failed\")"))
         assertEquals(1, WidgetSourceScan.count(step, "SdkWebViewClient.describeUrl(widgetConfig.jsLibraryUrl).takeIf { it != \"unknown\" }"))
+    }
+
+    @Test
+    fun `the page script failure is handed to the web view client of standalone 3DS only`() {
+        val webView = WidgetSourceScan.read("feature/threeDS/standalone/presentation/ui/StandaloneThreeDSWebView.kt")
+        val guard = WidgetSourceScan.between(webView, "ClientSdkLoadGuardBridge(", "JS_BRIDGE_NAME")
+        val shared = WidgetSourceScan.read("designsystems/components/web/SdkWebView.kt")
+
+        assertEquals(1, WidgetSourceScan.count(guard, "webView.post { currentClient.reportPageScriptFailed() }"))
+        assertEquals(0, WidgetSourceScan.count(shared, "reportPageScriptFailed"))
     }
 
     // endregion

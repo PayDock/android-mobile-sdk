@@ -305,6 +305,36 @@ internal class SdkWebViewClientTest {
     }
 
     @Test
+    fun `a page script failure ends the session once with the unknown error code, its message and no host`() {
+        val errors = mutableListOf<Pair<Int, String>>()
+        val hosts = mutableListOf<String?>()
+        val client = client(
+            onError = {},
+            onErrorWithMessage = { code, message -> errors += code to message },
+            onErrorHost = { hosts += it },
+        )
+
+        client.reportPageScriptFailed()
+        client.reportPageScriptFailed()
+        client.reportClientSdkLoadFailed(SCRIPT_URL)
+
+        val message = "Failed to load the payment page. Please try again later."
+        assertEquals(listOf(WebViewClient.ERROR_UNKNOWN to message), errors)
+        assertEquals(listOf<String?>(null), hosts)
+    }
+
+    @Test
+    fun `a page script failure after another critical error is not reported again`() {
+        val errors = mutableListOf<Int>()
+        val client = standalone3DSClient(onError = { errors += it })
+
+        client.onReceivedError(webView, libraryRequest(), error(WebViewClient.ERROR_HOST_LOOKUP))
+        client.reportPageScriptFailed()
+
+        assertEquals(listOf(WebViewClient.ERROR_HOST_LOOKUP), errors)
+    }
+
+    @Test
     fun `critical errors report the failing host without path or query`() {
         val hosts = mutableListOf<String?>()
         val client = client(onError = {}, onErrorHost = { hosts += it })

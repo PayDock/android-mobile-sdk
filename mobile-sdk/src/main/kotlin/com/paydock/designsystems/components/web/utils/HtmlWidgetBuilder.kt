@@ -35,6 +35,15 @@ internal object HtmlWidgetBuilder {
     private const val LOAD_FAILED_FUNCTION = "onClientSdkLoadFailed"
 
     /**
+     * Event the page posts over the [MobileSDKConstants.JS_BRIDGE_NAME] bridge when the widget's inline script
+     * throws, on pages whose config sets [WidgetConfig.failOnScriptError].
+     */
+    const val PAGE_SCRIPT_FAILED_EVENT = "pageScriptFailed"
+
+    /** Name of the page function that reports [PAGE_SCRIPT_FAILED_EVENT]. */
+    private const val SCRIPT_FAILED_FUNCTION = "onPageScriptFailed"
+
+    /**
      * Creates HTML content for embedding a widget in a WebView.
      *
      * The page is guarded against a missing Client SDK, in this order: the guard function, the Client SDK script
@@ -51,7 +60,10 @@ internal object HtmlWidgetBuilder {
             body {
                 config.stepScripts?.let { steps -> script { unsafe { raw(steps.pageLoaded) } } }
                 div { id = ClientSDKConstants.WIDGET_CONTAINER_ID }
-                script { includeLoadGuard() }
+                script {
+                    includeLoadGuard()
+                    if (config.failOnScriptError) includeScriptGuard()
+                }
                 script(src = config.jsLibraryUrl) { attributes["onerror"] = "$LOAD_FAILED_FUNCTION()" }
                 config.stepScripts?.let { steps -> script { unsafe { raw(steps.clientSdkLoaded) } } }
                 script { includeGuardedInlineScript(config) }
@@ -129,22 +141,69 @@ internal object HtmlWidgetBuilder {
     }
 
     /**
+     * Includes the guard function that reports [PAGE_SCRIPT_FAILED_EVENT] to the native bridge, at most once per
+     * page. It never throws, so a failing bridge can't break the page.
+     */
+    private fun SCRIPT.includeScriptGuard() {
+        val bridge = MobileSDKConstants.JS_BRIDGE_NAME
+        unsafe {
+            raw(
+                """
+
+                var pageScriptFailedReported = false;
+                function $SCRIPT_FAILED_FUNCTION() {
+                    if (pageScriptFailedReported) {
+                        return;
+                    }
+                    pageScriptFailedReported = true;
+                    try {
+                        if (typeof $bridge !== "undefined") {
+                            $bridge.postMessage(JSON.stringify({ event: "$PAGE_SCRIPT_FAILED_EVENT" }));
+                        }
+                    } catch (e) {
+                        console.error("Failed to report the page script failure", e);
+                    }
+                }
+                """.trimIndent()
+            )
+        }
+    }
+
+    /**
      * Includes the widget's inline script inside the Client SDK global check: without the global, the page calls
-     * the load guard instead of running the widget's script.
+     * the load guard instead of running the widget's script. When the config sets [WidgetConfig.failOnScriptError],
+     * an error thrown by the widget's script is caught and reported through the page script guard.
      *
      * @param config The configuration object for the widget.
      */
     private fun SCRIPT.includeGuardedInlineScript(config: WidgetConfig) {
+        val inlineScript = createInlineScript(config)
         unsafe {
             raw(
                 "if (typeof window.${ClientSDKConstants.WIDGET_ID} === \"undefined\") {\n" +
                     "    $LOAD_FAILED_FUNCTION();\n" +
                     "} else {\n" +
-                    createInlineScript(config) + "\n" +
+                    (if (config.failOnScriptError) createCaughtScript(config, inlineScript) else inlineScript) + "\n" +
                     "}"
             )
         }
     }
+
+    /**
+     * Wraps [script] so an error it throws is recorded by the config's step scripts, if any, then reported through
+     * the page script guard.
+     *
+     * @param config The configuration object for the widget.
+     * @param script The widget's inline script.
+     * @return The wrapped script.
+     */
+    private fun createCaughtScript(config: WidgetConfig, script: String): String =
+        "try {\n" +
+            script + "\n" +
+            "} catch (e) {\n" +
+            config.stepScripts?.let { it.scriptFailed + "\n" }.orEmpty() +
+            "$SCRIPT_FAILED_FUNCTION();\n" +
+            "}"
 
     /**
      * Creates the inline JavaScript code for initializing the widget.
