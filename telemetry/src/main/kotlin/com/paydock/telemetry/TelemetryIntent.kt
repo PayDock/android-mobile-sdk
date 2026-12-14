@@ -2,7 +2,8 @@ package com.paydock.telemetry
 
 /** The reducer's single input. Only the module creates signals; the facade accepts events, never intents. */
 internal sealed interface TelemetryIntent {
-    data class Reported(val event: TelemetryEvent) : TelemetryIntent
+    /** [now] (UTC epoch ms) and [elapsed] (monotonic ms) are read when the event is reported. */
+    data class Reported(val event: TelemetryEvent, val now: Long, val elapsed: Long) : TelemetryIntent
     data class Flush(val source: FlushSource) : TelemetryIntent
     data object AppBackgrounded : TelemetryIntent
 

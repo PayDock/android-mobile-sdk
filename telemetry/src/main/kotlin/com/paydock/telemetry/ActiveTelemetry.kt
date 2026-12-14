@@ -84,7 +84,10 @@ internal class ActiveTelemetry(
     )
 
     override fun report(event: TelemetryEvent) {
-        runCatching { dispatcher.post { dispatch(TelemetryIntent.Reported(event)) } }
+        runCatching {
+            val intent = reported(event)
+            dispatcher.post { dispatch(intent) }
+        }
     }
 
     /**
@@ -107,7 +110,7 @@ internal class ActiveTelemetry(
                     val now = clock.now()
                     val found = ports.exitReports.read(now)
                     var failed = false
-                    found.events.forEach { if (dispatch(TelemetryIntent.Reported(it))) failed = true }
+                    found.events.forEach { if (dispatch(reported(it))) failed = true }
                     // A failed save leaves the marker, so the exits are read again next launch (at least once).
                     if (!failed) found.newestTimestamp?.let { ports.exitReports.markProcessed(it, now) }
                 }
@@ -115,6 +118,8 @@ internal class ActiveTelemetry(
             }
         }
     }
+
+    private fun reported(event: TelemetryEvent) = TelemetryIntent.Reported(event, clock.now(), monotonic.elapsed())
 
     /** For tests. */
     internal fun currentState(): TelemetryState = state

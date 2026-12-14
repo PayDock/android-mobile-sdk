@@ -95,7 +95,7 @@ internal class TelemetryContractTest {
         val error = TelemetryEvent.ErrorInfo.from(IllegalStateException("synthetic failure"))
         val event = TelemetryEvent.SdkError(error = error)
 
-        val intent = TelemetryIntent.Reported(event)
+        val intent = TelemetryIntent.Reported(event, 0L, 0L)
 
         assertSame(event, intent.event)
         assertEquals(TelemetryEvent::class.java, TelemetryIntent.Reported::class.java.getDeclaredField("event").type)

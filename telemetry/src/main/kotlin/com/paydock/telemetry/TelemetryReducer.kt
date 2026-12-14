@@ -12,8 +12,8 @@ import com.paydock.telemetry.TelemetryIntent.FlushSource
  * The disk is the queue: the reducer keeps counts, windows, notice IDs, the opened widgets' names and the open
  * payment attempts only. The hourly cap and the dropped notices (R_09, R_10), the flush rules and the export stop
  * (R_11, R_17, R_18), one widget-opened record per widget per session (R_07), and the open payment attempts: a finish
- * is sent only for an open start, with its duration from `elapsed`, and skips the cap (§ 5.9). `now` is UTC epoch ms,
- * `elapsed` monotonic ms.
+ * is sent only for an open start, with its duration from the two reports' `elapsed`, and skips the cap (§ 5.9). `now`
+ * is UTC epoch ms, `elapsed` monotonic ms; a report's record time and payment times are its intent's.
  * Every limit comes from [TelemetryLimits].
  */
 internal object TelemetryReducer {
@@ -27,7 +27,7 @@ internal object TelemetryReducer {
     ): Pair<TelemetryState, List<TelemetryEffect>> {
         val effects = mutableListOf<TelemetryEffect>()
         val next = when (intent) {
-            is TelemetryIntent.Reported -> reported(state, intent.event, now, elapsed, sequence, effects)
+            is TelemetryIntent.Reported -> reported(state, intent, now, elapsed, sequence, effects)
             is TelemetryIntent.Flush -> {
                 val ticked = if (intent.source == FlushSource.TIMER) state.copy(flushScheduled = false) else state
                 export(ticked, now, effects)
@@ -44,12 +44,13 @@ internal object TelemetryReducer {
 
     private fun reported(
         state: TelemetryState,
-        event: TelemetryEvent,
+        intent: TelemetryIntent.Reported,
         now: Long,
         elapsed: Long,
         sequence: RecordSequence,
         effects: MutableList<TelemetryEffect>,
     ): TelemetryState {
+        val event = intent.event
         val dropReason = dropReason(state, event)
         if (dropReason != null) {
             effects += TelemetryEffect.Drop(dropReason)
@@ -63,12 +64,12 @@ internal object TelemetryReducer {
             return schedule(notice(rolled, DroppedReason.RATE_LIMIT, 1, now, sequence, effects), effects)
         }
         val recorded = if (event is TelemetryEvent.PaymentFinished && startedAt != null) {
-            event.copy(durationMs = maxOf(0L, elapsed - startedAt)) // R_02: the module's monotonic clock alone
+            event.copy(durationMs = maxOf(0L, intent.elapsed - startedAt)) // R_02: the module's monotonic clock alone
         } else {
             event
         }
         val id = newId(rolled, sequence)
-        effects += TelemetryEffect.Persist(PendingRecord(id, rolled.sessionId, recorded, now))
+        effects += TelemetryEffect.Persist(PendingRecord(id, rolled.sessionId, recorded, intent.now))
         val created = rolled.copy(
             pending = rolled.pending + 1,
             createdInWindow = rolled.createdInWindow + 1,
@@ -77,7 +78,7 @@ internal object TelemetryReducer {
             } else {
                 rolled.openedWidgets
             },
-            openPayments = openPayments(rolled.openPayments, event, elapsed)
+            openPayments = openPayments(rolled.openPayments, event, intent.elapsed)
         )
         val exported = if (created.pending >= TelemetryLimits.FLUSH_THRESHOLD) export(created, now, effects) else created
         return schedule(exported, effects)

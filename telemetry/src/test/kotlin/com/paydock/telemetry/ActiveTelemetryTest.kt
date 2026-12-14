@@ -50,6 +50,7 @@ internal class ActiveTelemetryTest {
         clockOffset: ClockOffset = ClockOffset(FakeClock()),
         crashHandlers: CrashHandlerInstaller = CrashHandlerInstaller(handlerSlot),
         exitReports: ExitReportReader = ExitReportReader.NONE,
+        monotonic: MonotonicClock = FakeMonotonic(),
     ) = ActiveTelemetry(
         endpoint = TelemetryTestFakes.ENDPOINT,
         deviceContextProvider = deviceContext,
@@ -62,7 +63,7 @@ internal class ActiveTelemetryTest {
             exitReports = exitReports
         ),
         clock = clock,
-        monotonic = FakeMonotonic(),
+        monotonic = monotonic,
         sessionId = sessionId,
         dispatcher = dispatcher,
         crashHandlers = crashHandlers
@@ -163,6 +164,48 @@ internal class ActiveTelemetryTest {
 
         assertEquals(listOf("${telemetry.sessionId}-1", "${telemetry.sessionId}-2"), store.saved.map { it.id })
         assertEquals(3L, telemetry.sequence.next())
+    }
+
+    /** MD-116: a worker that runs late changes neither a record's time nor a payment's duration. */
+    @Test
+    fun reportsRunLateByTheWorker_keepTheTimesOfTheirReports() {
+        val queued = mutableListOf<() -> Unit>()
+        val dispatcher = object : TelemetryDispatcher {
+            override fun post(task: () -> Unit): Boolean = queued.add(task)
+            override fun postDelayed(delayMillis: Long, task: () -> Unit): Boolean = true
+        }
+        val clock = FakeClock()
+        val monotonic = FakeMonotonic(1_000)
+        val telemetry = telemetry(dispatcher = dispatcher, clock = clock, monotonic = monotonic)
+        val paymentId = TelemetryTestFakes.uuid(7)
+        val reportedAt = clock.nowMillis
+
+        telemetry.report(TelemetryEvent.PaymentStarted("CardDetailsWidget", paymentId))
+        clock.nowMillis += 60_000
+        monotonic.elapsedMillis += 60_000
+        telemetry.report(
+            TelemetryEvent.PaymentFinished("CardDetailsWidget", paymentId, TelemetryEvent.PaymentOutcome.ERROR)
+        )
+        clock.nowMillis += 12_000
+        monotonic.elapsedMillis += 12_000
+        queued.forEach { it() }
+
+        assertEquals(listOf(reportedAt, reportedAt + 60_000), store.saved.map { it.timeUnixMillis })
+        assertEquals(AttributeValue.Num(60_000), store.saved.last().value("paydock.payment.duration_ms"))
+    }
+
+    @Test
+    fun report_survivesAClockThatThrows() {
+        var posted = 0
+        val dispatcher = object : TelemetryDispatcher {
+            override fun post(task: () -> Unit): Boolean = true.also { posted++ }
+            override fun postDelayed(delayMillis: Long, task: () -> Unit): Boolean = true
+        }
+        val telemetry = telemetry(dispatcher = dispatcher, clock = { error("synthetic clock failure") })
+
+        telemetry.report(error)
+
+        assertEquals(0, posted)
     }
 
     /** MD-64: the session ID the SDK passes in is the one on every record, crash records included. */

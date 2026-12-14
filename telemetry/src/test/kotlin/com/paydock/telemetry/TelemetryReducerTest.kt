@@ -58,7 +58,7 @@ internal class TelemetryReducerTest {
         TelemetryReducer.reduce(state, intent, now, elapsed, sequence)
 
     private fun report(state: TelemetryState, event: TelemetryEvent, now: Long = t0, elapsed: Long = e0) =
-        reduce(state, TelemetryIntent.Reported(event), now, elapsed)
+        reduce(state, TelemetryIntent.Reported(event, now, elapsed), now, elapsed)
 
     private fun pending(sequence: Long, event: TelemetryEvent, at: Long = t0) =
         PendingRecord("$sessionId-$sequence", sessionId, event, at)
@@ -80,7 +80,7 @@ internal class TelemetryReducerTest {
 
         val shared = RecordSequence()
         repeat(4) { shared.next() } // another path, a crash handler, took 1 to 4
-        val (_, effects) = TelemetryReducer.reduce(state(), TelemetryIntent.Reported(error), t0, e0, shared)
+        val (_, effects) = TelemetryReducer.reduce(state(), TelemetryIntent.Reported(error, t0, e0), t0, e0, shared)
         assertEquals("$sessionId-5", persisted(effects).single().id)
         assertEquals(6L, shared.next())
     }
@@ -421,6 +421,37 @@ internal class TelemetryReducerTest {
     }
 
     @Test
+    fun aStartAndAFinish_processedLate_keepTheTimesOfTheirReports() {
+        val start = TelemetryIntent.Reported(started(1), t0, e0)
+        val finish = TelemetryIntent.Reported(finished(1), t0 + 60_000, e0 + 60_000)
+
+        val (opened, startEffects) = reduce(state(), start, now = t0 + 12_000, elapsed = e0 + 12_000)
+        val (closed, finishEffects) = reduce(opened, finish, now = t0 + 61_000, elapsed = e0 + 61_000)
+
+        assertEquals(mapOf(paymentId(1) to e0), opened.openPayments)
+        assertEquals(e0 + 12_000, opened.windowStart)
+        assertEquals(
+            listOf(pending(1, started(1), t0), pending(2, finished(1).copy(durationMs = 60_000), t0 + 60_000)),
+            persisted(startEffects + finishEffects)
+        )
+        assertTrue(closed.openPayments.isEmpty())
+    }
+
+    @Test
+    fun aReportProcessedLate_keepsTheWorkersTimes_forTheExportAndTheCapNotice() {
+        val late = TelemetryIntent.Reported(error, t0, e0)
+
+        val (exported, effects) = reduce(state().copy(pending = FLUSH_THRESHOLD - 1), late, now = t0 + 500)
+        assertEquals(t0, persisted(effects).single().createdAt)
+        assertEquals(t0 + 500, exported.lastExport)
+
+        val atCap = reportMany(state(), HOURLY_CAP)
+        val (capped, cappedEffects) = reduce(atCap, late, now = t0 + 500, elapsed = e0 + HOUR_MILLIS - 1)
+        assertEquals(t0 + 500, persisted(cappedEffects).single().createdAt)
+        assertEquals(e0, capped.windowStart)
+    }
+
+    @Test
     fun paymentFinished_withoutAStart_isDroppedAsNotStarted_withNoNoticeAndNoStateChange() {
         val start = state()
 
@@ -538,10 +569,10 @@ internal class TelemetryReducerTest {
         )
         val snapshot = start.copy(notices = HashMap(start.notices), openPayments = HashMap(start.openPayments))
         val intents = listOf(
-            TelemetryIntent.Reported(error),
-            TelemetryIntent.Reported(crash),
-            TelemetryIntent.Reported(started(2)),
-            TelemetryIntent.Reported(finished(1)),
+            TelemetryIntent.Reported(error, t0, e0),
+            TelemetryIntent.Reported(crash, t0, e0),
+            TelemetryIntent.Reported(started(2), t0, e0),
+            TelemetryIntent.Reported(finished(1), t0, e0),
             TelemetryIntent.Flush(FlushSource.TIMER),
             TelemetryIntent.Flush(FlushSource.START),
             TelemetryIntent.AppBackgrounded,
