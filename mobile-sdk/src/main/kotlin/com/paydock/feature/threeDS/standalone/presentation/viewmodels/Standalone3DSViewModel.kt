@@ -214,8 +214,8 @@ internal class Standalone3DSViewModel(
         steps.step(name, terminal = authResult || event is Standalone3DSEvent.ChargeErrorEvent) { step, _ ->
             step.copy(
                 charge3dsId = chargeId,
-                threeDSStatus = (event.data as? StandaloneChargeEventData)
-                    ?.takeIf { authResult }?.status?.name?.lowercase(),
+                threeDSStatus = (event.data as? StandaloneChargeEventData)?.takeIf { authResult }
+                    ?.let { it.rawStatus ?: it.status?.name }?.lowercase()?.takeIf { it in STEP_STATUSES },
                 reason = (event as? Standalone3DSEvent.ChargeAuthChallengeLoadedEvent)
                     ?.let { ChallengeLoadedReason.fromValue(it.data.reason).name.lowercase() },
                 source = (event as? Standalone3DSEvent.ChargeAuthChallengeCompletedEvent)
@@ -385,5 +385,6 @@ internal class Standalone3DSViewModel(
 
     private companion object {
         const val RESOURCE_LOAD_FAILED_LIMIT = 5
+        val STEP_STATUSES = setOf("success", "pending", "error", "rejected")
     }
 }

@@ -91,6 +91,53 @@ internal class Standalone3DSViewModelTerminalStepsTest : BaseKoinUnitTest() {
     }
 
     @Test
+    fun `a reject step carries rejected and a success step carries success from the raw status`() {
+        val expected = listOf(
+            Standalone3DSEvent.ChargeAuthRejectEvent(
+                data = StandaloneChargeEventData(charge3dsId = chargeId, status = null, rawStatus = "rejected")
+            ) to ("auth_reject" to "rejected"),
+            Standalone3DSEvent.ChargeAuthSuccessEvent(
+                data = StandaloneChargeEventData(
+                    charge3dsId = chargeId,
+                    status = StandaloneStatus.SUCCESS,
+                    rawStatus = "success",
+                )
+            ) to ("auth_success" to "success"),
+            Standalone3DSEvent.ChargeAuthRejectEvent(
+                data = StandaloneChargeEventData(charge3dsId = chargeId, status = null, rawStatus = "Rejected")
+            ) to ("auth_reject" to "rejected"),
+        )
+        expected.forEach { (event, step) ->
+            val reporting = RecordingTelemetry()
+            val model = Standalone3DSViewModel(dispatchersProvider, reporting)
+            model.startAttempt(TOKEN)
+            model.handleEventResult(Result.success(event))
+
+            val reported = reporting.paymentSteps.single()
+            assertEquals(step.first, reported.name)
+            assertEquals(step.second, reported.threeDSStatus)
+        }
+    }
+
+    @Test
+    fun `an unlisted raw status gives no status, even with a parsed status or a step value shape`() {
+        val unlisted = listOf(
+            StandaloneChargeEventData(charge3dsId = chargeId, status = null, rawStatus = "authenticated"),
+            StandaloneChargeEventData(charge3dsId = chargeId, status = StandaloneStatus.SUCCESS, rawStatus = "done"),
+            StandaloneChargeEventData(charge3dsId = chargeId, status = null, rawStatus = ""),
+            StandaloneChargeEventData(charge3dsId = chargeId, status = null, rawStatus = null),
+        )
+        unlisted.forEach { data ->
+            val reporting = RecordingTelemetry()
+            val model = Standalone3DSViewModel(dispatchersProvider, reporting)
+            model.startAttempt(TOKEN)
+            model.handleEventResult(Result.success(Standalone3DSEvent.ChargeAuthRejectEvent(data = data)))
+
+            assertNull(reporting.paymentSteps.single().threeDSStatus)
+        }
+    }
+
+    @Test
     fun `success then a web view failure gives widget_failed with index 2, the host and the type, and one finish`() {
         viewModel.startAttempt(TOKEN)
         viewModel.handleEventResult(Result.success(successEvent))
