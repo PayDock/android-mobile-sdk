@@ -93,8 +93,9 @@ internal object RecordFactory {
     }
 
     /**
-     * `paydock.error.code` only for an `error` outcome; the duration as an integer, set by the reducer; the 3DS charge
-     * ID when known, and the 3DS flow only for a `success` or `declined` outcome.
+     * `paydock.error.code` only for an `error` outcome; the duration as an integer, set by the reducer; the charge
+     * status only for a `success` or `unconfirmed` outcome; the 3DS charge ID when known, and the 3DS flow only for a
+     * `success` or `declined` outcome.
      */
     private fun paymentFinishedShape(
         event: TelemetryEvent.PaymentFinished,
@@ -107,6 +108,11 @@ internal object RecordFactory {
         values["paydock.payment.id"] = Str(event.paymentId)
         values["paydock.payment.outcome"] = Str(event.outcome.value)
         event.durationMs?.let { values["paydock.payment.duration_ms"] = Num(it) }
+        if (event.outcome == TelemetryEvent.PaymentOutcome.SUCCESS ||
+            event.outcome == TelemetryEvent.PaymentOutcome.UNCONFIRMED
+        ) {
+            event.chargeStatus?.let { values["paydock.charge.status"] = Str(it.value) }
+        }
         event.charge3dsId.nonEmpty()?.let { values["paydock.3ds.charge_id"] = Str(it) }
         if (event.outcome == TelemetryEvent.PaymentOutcome.SUCCESS ||
             event.outcome == TelemetryEvent.PaymentOutcome.DECLINED

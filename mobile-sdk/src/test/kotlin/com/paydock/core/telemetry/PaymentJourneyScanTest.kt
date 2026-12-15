@@ -125,7 +125,7 @@ internal class PaymentJourneyScanTest {
         val vm = read(payPalVm)
         val handler = WidgetSourceScan.function(read(payPalWidget), "handlePayPalResult")
 
-        assertEquals(1, WidgetSourceScan.count(vm, "finishAttempt(TelemetryEvent.PaymentOutcome.SUCCESS)"))
+        assertEquals(1, WidgetSourceScan.count(vm, "finishAttempt(finish.outcome, chargeStatus = finish.chargeStatus)"))
         // Order id, wallet callback, capture, client id and lost wallet token; the merchant token failure by its code.
         val failureFinishes = WidgetSourceScan.count(vm, "failAttempt(failure)") +
             WidgetSourceScan.count(vm, "failAttempt(mapped)")

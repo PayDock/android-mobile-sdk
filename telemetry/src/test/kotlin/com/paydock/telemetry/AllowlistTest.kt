@@ -497,7 +497,7 @@ internal class AllowlistTest {
     @Test
     fun keys_matchTheSpecLists() {
         assertEquals(RESOURCE_TYPES.keys.toList(), Allowlist.RESOURCE_KEYS)
-        assertEquals(54, Allowlist.RECORD_KEYS.size)
+        assertEquals(55, Allowlist.RECORD_KEYS.size)
         assertEquals(Num::class, Allowlist.RECORD_KEYS["paydock.dropped.count"])
         assertEquals(
             listOf(
@@ -547,6 +547,38 @@ internal class AllowlistTest {
         assertEquals(Str::class, Allowlist.RECORD_KEYS[SendStamp.OCCURRED_AT])
         val order = Allowlist.RECORD_KEYS.keys.toList()
         assertEquals(order.indexOf("paydock.group.key") + 1, order.indexOf(SendStamp.OCCURRED_AT))
+    }
+
+    /** § 5.9: `paydock.charge.status` is a string, right after the duration and before the 3DS charge ID. */
+    @Test
+    fun chargeStatus_isAStringKey_betweenTheDurationAndTheChargeId() {
+        val order = Allowlist.RECORD_KEYS.keys.toList()
+
+        assertEquals(Str::class, Allowlist.RECORD_KEYS["paydock.charge.status"])
+        assertEquals(order.indexOf("paydock.payment.duration_ms") + 1, order.indexOf("paydock.charge.status"))
+        assertEquals(order.indexOf("paydock.charge.status") + 1, order.indexOf("paydock.3ds.charge_id"))
+    }
+
+    @Test
+    fun filter_keepsAChargeStatus_andDropsOneOfTheWrongType() {
+        TelemetryEvent.ChargeStatus.entries.forEach { status ->
+            val kept = filtered(
+                TelemetryEvent.PaymentFinished(
+                    "PayPalWidget",
+                    PAYMENT_ID,
+                    PaymentOutcome.UNCONFIRMED,
+                    durationMs = 2_215,
+                    chargeStatus = status
+                )
+            )
+
+            assertEquals(Str(status.value), kept.value("paydock.charge.status"))
+            assertEquals("paydock.payment.finished · PayPalWidget · unconfirmed", kept.body)
+            assertBodyIsClean(kept)
+        }
+
+        val wrongType = Allowlist.filter(validRecord().plus("paydock.charge.status", Num(1)))
+        assertEquals(null, wrongType.value("paydock.charge.status"))
     }
 
     /** D20: no per-device stream label, so `service.instance.id` is listed nowhere and the scan reports it. */
@@ -700,6 +732,14 @@ internal class AllowlistTest {
                     2_215,
                     charge3dsId = CHARGE_ID,
                     flow = TelemetryEvent.ThreeDSFlow.DECOUPLED
+                ),
+                TelemetryEvent.PaymentFinished(
+                    "PayPalWidget",
+                    PAYMENT_ID,
+                    it,
+                    "CapturingChargeException",
+                    2_215,
+                    chargeStatus = TelemetryEvent.ChargeStatus.IN_REVIEW
                 )
             )
         } + TelemetryEvent.DroppedReason.entries.map { TelemetryEvent.Dropped(it, 3) }

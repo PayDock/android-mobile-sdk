@@ -675,6 +675,66 @@ internal class PayPalViewModelTest : BaseKoinUnitTest() {
         assertNull(finished().errorCode)
     }
 
+    private fun captured(status: String?) = ChargeResponse(
+        status = HttpStatusCode.OK.value,
+        resource = ChargeResponse.ChargeResource(
+            type = "charge",
+            data = status?.let { ChargeResponse.ChargeData(status = it) }
+        )
+    )
+
+    @Test
+    fun `a captured charge in review finishes the attempt as unconfirmed with the status and still sets Success`() =
+        runTest {
+            val chargeData = captured("inreview")
+            coEvery { captureWalletChargeUseCase(any(), any()) } returns Result.success(chargeData)
+
+            tap()
+            capture()
+            val state = viewModel.uiState.first { it is PayPalCheckoutUIState.Success }
+
+            assertIs<PayPalCheckoutUIState.Success>(state)
+            assertSame(chargeData, state.chargeData)
+            assertEquals(TelemetryEvent.PaymentOutcome.UNCONFIRMED, finished().outcome)
+            assertEquals(TelemetryEvent.ChargeStatus.IN_REVIEW, finished().chargeStatus)
+            assertNull(finished().errorCode)
+            assertSame(finished(), telemetry.events.last())
+            assertTrue(telemetry.sdkErrors.isEmpty())
+            assertTrue(failedSteps().isEmpty())
+            assertTrue(viewModel.steps.ended)
+        }
+
+    @Test
+    fun `each capture status finishes the attempt with its outcome and status, any other or none as plain success`() =
+        runTest {
+            val success = TelemetryEvent.PaymentOutcome.SUCCESS
+            val unconfirmed = TelemetryEvent.PaymentOutcome.UNCONFIRMED
+            val cases = listOf(
+                "complete" to (success to TelemetryEvent.ChargeStatus.COMPLETE),
+                "pending" to (success to TelemetryEvent.ChargeStatus.PENDING),
+                "inreview" to (unconfirmed to TelemetryEvent.ChargeStatus.IN_REVIEW),
+                "wallet_initialized" to (unconfirmed to TelemetryEvent.ChargeStatus.WALLET_INITIALIZED),
+                "failed" to (success to null),
+                null to (success to null),
+            )
+
+            cases.forEach { (status, _) ->
+                val chargeData = captured(status)
+                coEvery { captureWalletChargeUseCase(any(), any()) } returns Result.success(chargeData)
+                viewModel.resetResultState()
+                viewModel.setWalletToken(MobileSDKTestConstants.Wallet.MOCK_WALLET_TOKEN)
+                tap()
+                capture()
+                val state = viewModel.uiState.first { it is PayPalCheckoutUIState.Success }
+                assertIs<PayPalCheckoutUIState.Success>(state)
+                assertSame(chargeData, state.chargeData)
+            }
+
+            assertEquals(cases.map { it.second }, telemetry.paymentsFinished.map { it.outcome to it.chargeStatus })
+            assertEquals(telemetry.paymentsStarted.map { it.paymentId }, telemetry.paymentsFinished.map { it.paymentId })
+            assertTrue(telemetry.paymentsFinished.all { it.errorCode == null })
+        }
+
     @Test
     fun `a shopper cancellation finishes the attempt as cancelled`() {
         tap()

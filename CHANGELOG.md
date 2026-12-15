@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+- Payment attempt telemetry for `PayPalWidget` reads the charge status in the capture response. A finish with the
+  status `inreview` or `wallet_initialized` has the new outcome `unconfirmed`, where before it was `success`; `complete`
+  and `pending` stay `success`. These four statuses are sent in the new attribute `paydock.charge.status`; any other
+  status is a `success` without it. Your results, callbacks and errors are unchanged, and there is no API change (see
+  the README's Telemetry section).
+
 ### Removed
 - **Breaking:** the Coles Pay widget and its public types are removed: `ColesPayWidget`, `ColesPayWidgetConfig`,
   `ColesPayWidgetAppearance`, `ColesPayWidgetAppearanceDefaults`, `ColesPayEventNames`, `ColesPayException` and its

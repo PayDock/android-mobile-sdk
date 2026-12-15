@@ -202,6 +202,45 @@ internal class SdkTelemetryTest {
     }
 
     @Test
+    fun finishPayment_andFinishPaymentWhileActive_passTheChargeStatus_intoTheEvent() = runBlocking<Unit> {
+        val telemetry = RecordingTelemetry()
+
+        telemetry.finishPayment(
+            SdkWidget.PAYPAL,
+            PAYMENT_ID,
+            TelemetryEvent.PaymentOutcome.SUCCESS,
+            chargeStatus = TelemetryEvent.ChargeStatus.COMPLETE
+        )
+        telemetry.finishPaymentWhileActive(
+            SdkWidget.PAYPAL,
+            PAYMENT_ID,
+            TelemetryEvent.PaymentOutcome.UNCONFIRMED,
+            chargeStatus = TelemetryEvent.ChargeStatus.IN_REVIEW
+        )
+        telemetry.finishPayment(SdkWidget.PAYPAL, PAYMENT_ID, TelemetryEvent.PaymentOutcome.SUCCESS)
+
+        assertEquals(
+            listOf(
+                TelemetryEvent.PaymentFinished(
+                    "PayPalWidget",
+                    PAYMENT_ID,
+                    TelemetryEvent.PaymentOutcome.SUCCESS,
+                    chargeStatus = TelemetryEvent.ChargeStatus.COMPLETE
+                ),
+                TelemetryEvent.PaymentFinished(
+                    "PayPalWidget",
+                    PAYMENT_ID,
+                    TelemetryEvent.PaymentOutcome.UNCONFIRMED,
+                    chargeStatus = TelemetryEvent.ChargeStatus.IN_REVIEW
+                ),
+                TelemetryEvent.PaymentFinished("PayPalWidget", PAYMENT_ID, TelemetryEvent.PaymentOutcome.SUCCESS)
+            ),
+            telemetry.paymentsFinished
+        )
+        assertNull(telemetry.paymentsFinished.last().chargeStatus)
+    }
+
+    @Test
     fun failPayment_passesTheChargeId_andNoFlow() {
         val telemetry = RecordingTelemetry()
 

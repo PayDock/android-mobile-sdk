@@ -67,6 +67,7 @@ internal object Allowlist {
         "paydock.payment.id" to AttributeValue.Str::class,
         "paydock.payment.outcome" to AttributeValue.Str::class,
         "paydock.payment.duration_ms" to AttributeValue.Num::class,
+        "paydock.charge.status" to AttributeValue.Str::class,
         // 3DS (D25)
         "paydock.3ds.charge_id" to AttributeValue.Str::class,
         "paydock.3ds.flow" to AttributeValue.Str::class,

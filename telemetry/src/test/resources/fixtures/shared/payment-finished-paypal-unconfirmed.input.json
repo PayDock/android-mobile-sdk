@@ -1,0 +1,16 @@
+{
+  "time": "2026-11-18T02:31:44.120Z",
+  "builtTime": "2026-11-18T02:31:44.120Z",
+  "sentTime": "2026-11-18T02:31:50.120Z",
+  "sessionId": "5d0c3b8e-2f71-4a96-8e04-6b1a9c7d2e53",
+  "connection": "wifi",
+  "sequence": 4,
+  "event": {
+    "type": "PaymentFinished",
+    "widget": "PayPalWidget",
+    "paymentId": "7e4b1c92-3a5d-4f08-b6e1-9d2c8a0f5b47",
+    "outcome": "unconfirmed",
+    "durationMs": 24310,
+    "chargeStatus": "inreview"
+  }
+}

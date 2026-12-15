@@ -135,15 +135,7 @@ internal object GoldenFixtures {
             paymentId = json.string("paymentId")!!,
             charge3dsId = json.string("charge3dsId")
         )
-        "PaymentFinished" -> TelemetryEvent.PaymentFinished(
-            widget = json.string("widget")!!,
-            paymentId = json.string("paymentId")!!,
-            outcome = TelemetryEvent.PaymentOutcome.entries.single { it.value == json.string("outcome") },
-            errorCode = json.string("code"),
-            durationMs = json["durationMs"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.long,
-            charge3dsId = json.string("charge3dsId"),
-            flow = json.string("flow")?.let { flow -> TelemetryEvent.ThreeDSFlow.entries.single { it.value == flow } }
-        )
+        "PaymentFinished" -> paymentFinished(json)
         "PaymentStep" -> paymentStep(json)
         "Dropped" -> TelemetryEvent.Dropped(
             reason = TelemetryEvent.DroppedReason.entries.single { it.value == json.string("reason") },
@@ -151,6 +143,19 @@ internal object GoldenFixtures {
         )
         else -> error("unknown fixture event type $type")
     }
+
+    private fun paymentFinished(json: JsonObject) = TelemetryEvent.PaymentFinished(
+        widget = json.string("widget")!!,
+        paymentId = json.string("paymentId")!!,
+        outcome = TelemetryEvent.PaymentOutcome.entries.single { it.value == json.string("outcome") },
+        errorCode = json.string("code"),
+        durationMs = json["durationMs"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.long,
+        charge3dsId = json.string("charge3dsId"),
+        flow = json.string("flow")?.let { flow -> TelemetryEvent.ThreeDSFlow.entries.single { it.value == flow } },
+        chargeStatus = json.string("chargeStatus")?.let { status ->
+            TelemetryEvent.ChargeStatus.entries.single { it.value == status }
+        }
+    )
 
     private fun paymentStep(json: JsonObject) = TelemetryEvent.PaymentStep(
         widget = json.string("widget")!!,

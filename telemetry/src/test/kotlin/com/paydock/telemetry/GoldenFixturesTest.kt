@@ -15,7 +15,7 @@ import org.junit.Test
 internal class GoldenFixturesTest {
 
     @Test
-    fun fixtures_areTheTwentySharedAndAndroidInputs() {
+    fun fixtures_areTheTwentyOneSharedAndAndroidInputs() {
         val inputs = GoldenFixtures.inputs()
 
         assertEquals(inputs.joinToString { it.path }, EXPECTED_INPUTS, inputs.size)
@@ -38,6 +38,6 @@ internal class GoldenFixturesTest {
     }
 
     private companion object {
-        const val EXPECTED_INPUTS = 20
+        const val EXPECTED_INPUTS = 21
     }
 }

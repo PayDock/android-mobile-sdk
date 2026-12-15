@@ -201,10 +201,13 @@ PayPal tap, the 3DS widget's launch) and ends at every path that ends it:
 | Record | Attributes |
 |---|---|
 | `paydock.payment.started` | `paydock.widget`, `paydock.payment.id` (a random UUID per attempt), `paydock.3ds.charge_id` (3DS widgets, when known) |
-| `paydock.payment.finished` | the same, plus `paydock.payment.outcome`, `paydock.payment.duration_ms`, only for `error`, `paydock.error.code`, and `paydock.3ds.flow` (`Standalone3DSWidget`, `success` and `declined` only) |
+| `paydock.payment.finished` | the same, plus `paydock.payment.outcome`, `paydock.payment.duration_ms`, only for `error`, `paydock.error.code`, `paydock.charge.status` (`PayPalWidget`, `success` and `unconfirmed` only), and `paydock.3ds.flow` (`Standalone3DSWidget`, `success` and `declined` only) |
 
-Both are `INFO`. The outcome is one of `success`, `declined` (a 3DS reject), `error` or `cancelled` (the shopper
-cancelled the Google Pay sheet or the PayPal checkout). An error's code is the exception type the merchant receives
+Both are `INFO`. The outcome is one of `success`, `declined` (a 3DS reject), `error`, `cancelled` (the shopper
+cancelled the Google Pay sheet or the PayPal checkout) or `unconfirmed` (`PayPalWidget` only). A PayPal finish reads
+the charge status in the capture response: `complete` or `pending` is a `success`, and `inreview` or
+`wallet_initialized` is `unconfirmed`, each with the status in `paydock.charge.status`; any other status is a `success`
+with no `paydock.charge.status`. An error's code is the exception type the merchant receives
 (`CHARGE_ERROR` for a 3DS charge error); a path that ends silently, handing the merchant nothing, has none. The duration
 is measured inside the telemetry module, from the start on the monotonic clock. A finish is sent only for an attempt
 started in the same session; at most 20 attempts are kept open, the oldest dropped first. An attempt with a start and

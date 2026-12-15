@@ -528,6 +528,86 @@ internal class RecordFactoryTest {
     }
 
     @Test
+    fun paymentFinished_keepsTheChargeStatusForSuccessAndUnconfirmed_rightAfterTheDuration() {
+        fun finish(outcome: PaymentOutcome, status: TelemetryEvent.ChargeStatus?) = create(
+            TelemetryEvent.PaymentFinished(
+                "PayPalWidget",
+                PAYMENT_ID,
+                outcome,
+                errorCode = "CapturingChargeException",
+                durationMs = 24_310,
+                chargeStatus = status
+            )
+        )
+
+        TelemetryEvent.ChargeStatus.entries.forEach { status ->
+            listOf(PaymentOutcome.SUCCESS, PaymentOutcome.UNCONFIRMED).forEach { outcome ->
+                val record = finish(outcome, status)
+                val keys = record.attributes.map { it.key }
+                assertEquals(Severity.INFO, record.severity)
+                assertEquals(Str(status.value), record.value("paydock.charge.status"))
+                assertEquals(keys.indexOf("paydock.payment.duration_ms") + 1, keys.indexOf("paydock.charge.status"))
+                assertEquals("paydock.charge.status", keys.last())
+                assertNull(record.value("paydock.error.code"))
+                assertEquals("paydock.payment.finished · PayPalWidget · ${outcome.value}", record.body)
+            }
+            listOf(PaymentOutcome.DECLINED, PaymentOutcome.ERROR, PaymentOutcome.CANCELLED).forEach { outcome ->
+                assertNull(finish(outcome, status).value("paydock.charge.status"))
+            }
+        }
+        listOf(PaymentOutcome.SUCCESS, PaymentOutcome.UNCONFIRMED).forEach { outcome ->
+            val record = finish(outcome, status = null)
+            assertNull(record.value("paydock.charge.status"))
+            assertEquals("paydock.payment.duration_ms", record.attributes.last().key)
+        }
+    }
+
+    @Test
+    fun paymentFinished_putsTheChargeStatusBetweenTheDurationAndTheChargeId() {
+        val record = create(
+            TelemetryEvent.PaymentFinished(
+                "PayPalWidget",
+                PAYMENT_ID,
+                PaymentOutcome.SUCCESS,
+                durationMs = 24_310,
+                charge3dsId = CHARGE_ID,
+                flow = TelemetryEvent.ThreeDSFlow.CHALLENGE,
+                chargeStatus = TelemetryEvent.ChargeStatus.COMPLETE
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "paydock.payment.outcome" to Str("success"),
+                "paydock.payment.duration_ms" to Num(24_310),
+                "paydock.charge.status" to Str("complete"),
+                "paydock.3ds.charge_id" to Str(CHARGE_ID),
+                "paydock.3ds.flow" to Str("challenge")
+            ),
+            record.attributes.takeLast(5).map { it.key to it.value }
+        )
+    }
+
+    @Test
+    fun paymentFinished_unconfirmed_writesItsOutcomeValue_andNeverAnErrorCode() {
+        val record = create(
+            TelemetryEvent.PaymentFinished(
+                "PayPalWidget",
+                PAYMENT_ID,
+                PaymentOutcome.UNCONFIRMED,
+                errorCode = "CapturingChargeException",
+                chargeStatus = TelemetryEvent.ChargeStatus.WALLET_INITIALIZED
+            )
+        )
+
+        assertEquals("unconfirmed", PaymentOutcome.UNCONFIRMED.value)
+        assertEquals(Str("unconfirmed"), record.value("paydock.payment.outcome"))
+        assertEquals(Str("wallet_initialized"), record.value("paydock.charge.status"))
+        assertNull(record.value("paydock.error.code"))
+        assertEquals("paydock.payment.finished · PayPalWidget · unconfirmed", record.body)
+    }
+
+    @Test
     fun attributes_followTheAllowlistOrder_eachKeyOnce() {
         val error = ErrorInfo("Outer", listOf(sdkFrame), cause = ErrorInfo("Inner", emptyList()))
         val record = create(TelemetryEvent.UncaughtException(error, threadName = "main", widget = "CardDetailsWidget"))

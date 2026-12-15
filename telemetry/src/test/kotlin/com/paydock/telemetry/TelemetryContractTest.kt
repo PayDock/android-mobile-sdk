@@ -50,6 +50,8 @@ internal class TelemetryContractTest {
         TelemetryEvent.TransportKind::class.java,
         TelemetryEvent.PaymentOutcome::class.java,
         TelemetryEvent.ThreeDSFlow::class.java,
+        TelemetryEvent.ChargeStatus::class.java,
+        TelemetryEvent.ChargeStatus.Companion::class.java,
         TelemetryEvent.HttpMethod::class.java
     )
 

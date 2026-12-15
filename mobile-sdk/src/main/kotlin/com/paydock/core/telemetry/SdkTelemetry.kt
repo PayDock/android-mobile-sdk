@@ -76,8 +76,8 @@ internal fun Telemetry.startPayment(widget: String, charge3dsId: String? = null)
 
 /**
  * Ends [paymentId] (R_05): report(TelemetryEvent.PaymentFinished(widget, paymentId, outcome, errorCode,
- * charge3dsId = charge3dsId, flow = flow)); a no-op when [paymentId] is null or telemetry is inactive. The duration is
- * set by the telemetry module, never here. Never throws.
+ * charge3dsId = charge3dsId, flow = flow, chargeStatus = chargeStatus)); a no-op when [paymentId] is null or telemetry
+ * is inactive. The duration is set by the telemetry module, never here. Never throws.
  *
  * @param widget The [SdkWidget] name of the widget the attempt belongs to.
  * @param paymentId The ID [startPayment] returned, or null when no attempt is open.
@@ -86,6 +86,8 @@ internal fun Telemetry.startPayment(widget: String, charge3dsId: String? = null)
  * @param charge3dsId The attempt's Paydock 3DS charge ID, from a 3DS widget only and when known (D25); null otherwise.
  * @param flow How a standalone 3DS authentication was reached, from Standalone3DSWidget only; kept only for
  *   [TelemetryEvent.PaymentOutcome.SUCCESS] and [TelemetryEvent.PaymentOutcome.DECLINED] (D25).
+ * @param chargeStatus The charge status of a PayPal capture response, from PayPalWidget only; kept only for
+ *   [TelemetryEvent.PaymentOutcome.SUCCESS] and [TelemetryEvent.PaymentOutcome.UNCONFIRMED] (§ 5.9).
  */
 internal fun Telemetry.finishPayment(
     widget: String,
@@ -94,6 +96,7 @@ internal fun Telemetry.finishPayment(
     errorCode: String? = null,
     charge3dsId: String? = null,
     flow: TelemetryEvent.ThreeDSFlow? = null,
+    chargeStatus: TelemetryEvent.ChargeStatus? = null,
 ) {
     runCatching {
         if (paymentId == null || !isActive) return
@@ -105,6 +108,7 @@ internal fun Telemetry.finishPayment(
                 errorCode,
                 charge3dsId = charge3dsId,
                 flow = flow,
+                chargeStatus = chargeStatus,
             )
         )
     }
@@ -142,9 +146,10 @@ internal suspend fun Telemetry.finishPaymentWhileActive(
     paymentId: String?,
     outcome: TelemetryEvent.PaymentOutcome,
     errorCode: String? = null,
+    chargeStatus: TelemetryEvent.ChargeStatus? = null,
 ) {
     if (!currentCoroutineContext().isActive) return
-    finishPayment(widget, paymentId, outcome, errorCode)
+    finishPayment(widget, paymentId, outcome, errorCode, chargeStatus = chargeStatus)
 }
 
 /**

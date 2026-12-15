@@ -19,6 +19,7 @@ import com.paydock.core.telemetry.startPayment
 import com.paydock.feature.paypal.checkout.domain.mapper.integration.mapToPayPalFundingSource
 import com.paydock.feature.paypal.checkout.domain.model.integration.PayPalWidgetConfig
 import com.paydock.feature.paypal.checkout.presentation.state.PayPalCheckoutUIState
+import com.paydock.feature.paypal.checkout.presentation.utils.payPalChargeFinish
 import com.paydock.feature.paypal.core.domain.usecase.GetPayPalClientIdUseCase
 import com.paydock.feature.wallet.data.dto.CaptureWalletChargeRequest
 import com.paydock.feature.wallet.data.dto.CustomerData
@@ -167,7 +168,8 @@ internal class PayPalViewModel(
         result.fold(
             onSuccess = { chargeData ->
                 updateUiState(PayPalCheckoutUIState.Success(chargeData))
-                finishAttempt(TelemetryEvent.PaymentOutcome.SUCCESS)
+                val finish = payPalChargeFinish(chargeData.resource.data?.status)
+                finishAttempt(finish.outcome, chargeStatus = finish.chargeStatus)
             },
             onFailure = { throwable ->
                 val failure = throwable.mapApiException(PayPalException.CapturingChargeException::class)
@@ -356,14 +358,15 @@ internal class PayPalViewModel(
 
     /**
      * Ends the open payment attempt with [outcome]: an error with [error] carries the code of that exception, else
-     * [errorCode]. Then no attempt is open. Like [reportWhileActive], the finish runs undispatched in viewModelScope:
-     * sent at once while the view model lives, never once it is cleared (the use case's coroutine cancelled), when
-     * the attempt stays abandoned.
+     * [errorCode]; a captured charge carries its [chargeStatus]. Then no attempt is open. Like [reportWhileActive], the
+     * finish runs undispatched in viewModelScope: sent at once while the view model lives, never once it is cleared
+     * (the use case's coroutine cancelled), when the attempt stays abandoned.
      */
     private fun finishAttempt(
         outcome: TelemetryEvent.PaymentOutcome,
         error: Throwable? = null,
         errorCode: String? = null,
+        chargeStatus: TelemetryEvent.ChargeStatus? = null,
     ) {
         steps.markEnded()
         val id = paymentId ?: return
@@ -372,7 +375,7 @@ internal class PayPalViewModel(
             if (error != null) {
                 telemetry.failPaymentWhileActive(SdkWidget.PAYPAL, id, error)
             } else {
-                telemetry.finishPaymentWhileActive(SdkWidget.PAYPAL, id, outcome, errorCode)
+                telemetry.finishPaymentWhileActive(SdkWidget.PAYPAL, id, outcome, errorCode, chargeStatus)
             }
         }
     }

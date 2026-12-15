@@ -68,6 +68,7 @@ internal sealed interface TelemetryEvent {
         val durationMs: Long? = null,
         val charge3dsId: String? = null, // 3DS widgets only, when known (D25)
         val flow: ThreeDSFlow? = null, // Standalone 3DS only; kept only when outcome is SUCCESS or DECLINED
+        val chargeStatus: ChargeStatus? = null, // PayPal only; kept only when outcome is SUCCESS or UNCONFIRMED
     ) : TelemetryEvent
 
     /** One step of a payment attempt (§ 5.10). elapsedMs is measured by the caller; the reducer never sets it. */
@@ -197,6 +198,7 @@ internal sealed interface TelemetryEvent {
         DECLINED("declined"),
         ERROR("error"),
         CANCELLED("cancelled"),
+        UNCONFIRMED("unconfirmed"),
     }
 
     /** How a standalone 3DS authentication was reached (paydock.3ds.flow, D25). */
@@ -204,6 +206,19 @@ internal sealed interface TelemetryEvent {
         FRICTIONLESS("frictionless"),
         CHALLENGE("challenge"),
         DECOUPLED("decoupled"),
+    }
+
+    /** The charge status of a PayPal capture response (paydock.charge.status, § 5.9). */
+    enum class ChargeStatus(val value: String) {
+        COMPLETE("complete"),
+        PENDING("pending"),
+        IN_REVIEW("inreview"),
+        WALLET_INITIALIZED("wallet_initialized");
+
+        companion object {
+            /** The status whose value is [raw]; null for any other value and for none. */
+            fun from(raw: String?): ChargeStatus? = entries.firstOrNull { it.value == raw }
+        }
     }
 
     enum class HttpMethod { GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS }
