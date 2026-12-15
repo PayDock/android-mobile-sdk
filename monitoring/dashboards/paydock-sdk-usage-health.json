@@ -1,0 +1,3117 @@
+{
+  "uid": "paydock-sdk-usage-health",
+  "title": "Mobile SDK / Users and telemetry health",
+  "description": "Who uses the mobile SDKs, on which versions and devices, what they use, and whether the telemetry is arriving.",
+  "tags": [
+    "paydock",
+    "mobile-sdk",
+    "telemetry"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 42,
+  "refresh": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "links": [
+    {
+      "title": "Payments home",
+      "type": "link",
+      "url": "/d/paydock-sdk-payments-home",
+      "icon": "credit-card",
+      "keepTime": false,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "app",
+        "label": "Merchant (app ID)",
+        "query": ".*",
+        "description": "An app ID such as com.merchant.app, or .* for every merchant.",
+        "hide": 0,
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "platform",
+        "label": "Platform",
+        "description": "",
+        "hide": 0,
+        "query": "All : .*,Android : android,iOS : ios",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": ".*"
+          },
+          {
+            "selected": false,
+            "text": "Android",
+            "value": "android"
+          },
+          {
+            "selected": false,
+            "text": "iOS",
+            "value": "ios"
+          }
+        ],
+        "current": {
+          "text": "All",
+          "value": ".*"
+        }
+      },
+      {
+        "type": "custom",
+        "name": "testapps",
+        "label": "Test data",
+        "description": "Hidden leaves out records from SDK unit and UI test runs (xctest, com.paydock.test) and platform smoke tests.",
+        "hide": 0,
+        "query": "Hidden : com\\.apple\\.dt\\.xctest\\.tool|com\\.paydock\\.test,Shown : ^$",
+        "options": [
+          {
+            "selected": true,
+            "text": "Hidden",
+            "value": "com\\.apple\\.dt\\.xctest\\.tool|com\\.paydock\\.test"
+          },
+          {
+            "selected": false,
+            "text": "Shown",
+            "value": "^$"
+          }
+        ],
+        "current": {
+          "text": "Hidden",
+          "value": "com\\.apple\\.dt\\.xctest\\.tool|com\\.paydock\\.test"
+        }
+      },
+      {
+        "type": "custom",
+        "name": "sdk",
+        "label": "SDK version",
+        "description": "Fixed list: add a new release here by hand. Versions not listed still count under All.",
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "query": "Android 5.8.1 : android-5-8-1,Android 5.8.0 : android-5-8-0,Android 5.7.2 : android-5-7-2,iOS 4.10.1 : ios-4-10-1,iOS 4.9.1 : ios-4-9-1",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "Android 5.8.1",
+            "value": "android-5-8-1"
+          },
+          {
+            "selected": false,
+            "text": "Android 5.8.0",
+            "value": "android-5-8-0"
+          },
+          {
+            "selected": false,
+            "text": "Android 5.7.2",
+            "value": "android-5-7-2"
+          },
+          {
+            "selected": false,
+            "text": "iOS 4.10.1",
+            "value": "ios-4-10-1"
+          },
+          {
+            "selected": false,
+            "text": "iOS 4.9.1",
+            "value": "ios-4-9-1"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "type": "custom",
+        "name": "build",
+        "label": "App build",
+        "description": "Whether the merchant's app was built as a debug build. Debug builds are developers and testers.",
+        "hide": 0,
+        "query": "All : .*,Release : false,Debug : true",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": ".*"
+          },
+          {
+            "selected": false,
+            "text": "Release",
+            "value": "false"
+          },
+          {
+            "selected": false,
+            "text": "Debug",
+            "value": "true"
+          }
+        ],
+        "current": {
+          "text": "All",
+          "value": ".*"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "**Who uses the SDKs, and whether their telemetry arrives.** A user is one app install: a random ID the SDK creates on first run. It is not a person and not a merchant. A user who updated the app or the SDK inside the range is counted under both versions, so a split can add up to more than the total."
+      },
+      "transparent": true,
+      "id": 1,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Users",
+      "description": "App installs seen in the range.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 2,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Sessions",
+      "description": "SDK sessions in the range.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (session_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 3,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Merchant apps",
+      "description": "Distinct app IDs with the SDK inside.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (paydock_app_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 4,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "SDK versions",
+      "description": "Distinct SDK versions seen, both platforms.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (paydock_sdk_platform, service_version) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 5,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Started paying",
+      "description": "Users who started at least one payment attempt.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.payment.started\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 6,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Hit a problem",
+      "description": "Users with at least one SDK error, failed API call or crash.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=~\"paydock.crash|paydock.error|paydock.network.failure\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 7,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Users by platform",
+      "description": "Distinct users per platform.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__range]))) or vector(0)",
+          "refId": "B",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5b6270"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Android"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0aac23"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "iOS"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "minVizHeight": 40,
+        "minVizWidth": 8,
+        "sizing": "manual",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "maxVizHeight": 44,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Users by app build",
+      "description": "Debug build: the merchant's app was built for development, so these are developers and testers. Release build: the app as shoppers get it.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_app_debuggable=\"false\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_app_debuggable=\"true\" [$__range]))) or vector(0)",
+          "refId": "B",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5b6270"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Release build"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Debug build"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a93a3"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "minVizHeight": 40,
+        "minVizWidth": 8,
+        "sizing": "manual",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "maxVizHeight": 44,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "id": 9,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Users by environment",
+      "description": "The SDK environment the app is set to.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (deployment_environment_name) (sum by (deployment_environment_name, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "deployment_environment_name",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "deployment_environment_name": "Environment",
+              "Value #A": "Users"
+            },
+            "indexByName": {
+              "deployment_environment_name": 0,
+              "Value #A": 1
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Environment"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 10,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Users by what they did",
+      "description": "Started a payment, or only opened a widget or the SDK.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.payment.started\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "(count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)) - (count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.payment.started\" [$__range]))) or vector(0))",
+          "refId": "B",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5b6270"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Started a payment"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No payment started"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a93a3"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "minVizHeight": 40,
+        "minVizWidth": 8,
+        "sizing": "manual",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "maxVizHeight": 44,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "id": 11,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 6,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Merchant apps",
+      "description": "One row per merchant app, app version and SDK version, most users first. A merchant still on an old SDK version shows up here.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version) (sum by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version) (sum by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version, session_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.payment.started\" [$__range]))",
+          "refId": "C",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max by (paydock_app_id, paydock_sdk_platform, paydock_app_version, service_version) (max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "D",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "paydock_app_id",
+                "paydock_sdk_platform",
+                "paydock_app_version",
+                "service_version",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "paydock_app_id": "Merchant app",
+              "paydock_sdk_platform": "Platform",
+              "paydock_app_version": "App version",
+              "service_version": "SDK version",
+              "Value #A": "Users",
+              "Value #B": "Sessions",
+              "Value #C": "Payment attempts",
+              "Value #D": "Last seen"
+            },
+            "indexByName": {
+              "paydock_app_id": 0,
+              "paydock_sdk_platform": 1,
+              "paydock_app_version": 2,
+              "service_version": 3,
+              "Value #A": 4,
+              "Value #B": 5,
+              "Value #C": 6,
+              "Value #D": 7
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 12,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "SDK versions in use: Android",
+      "description": "Users on each SDK version. Attempts with steps: of the card, 3DS and PayPal attempts on that version, how many sent step records. It shows which versions carry the journey telemetry.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__range]))) / on() group_left() count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__range])))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, session_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__range])))",
+          "refId": "C",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_version) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" | event_name=\"paydock.payment.started\" | paydock_widget=~\"Standalone3DSWidget|PayPalWidget|CardDetailsWidget\" [$__range]))",
+          "refId": "D",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, paydock_payment_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" | event_name=\"paydock.payment.step\" [$__range])))",
+          "refId": "E",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max by (service_version) (max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "F",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "service_version",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "service_version",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D",
+                "Value #E",
+                "Value #F"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "service_version",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "service_version": "SDK version",
+              "Value #A": "Users",
+              "Value #B": "Share",
+              "Value #C": "Sessions",
+              "Value #D": "Attempts",
+              "Value #E": "Attempts with steps",
+              "Value #F": "Last seen"
+            },
+            "indexByName": {
+              "service_version": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0aac23"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempts with steps"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 13,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 6
+      }
+    },
+    {
+      "type": "table",
+      "title": "SDK versions in use: iOS",
+      "description": "Users on each SDK version. Attempts with steps: of the card, 3DS and PayPal attempts on that version, how many sent step records. It shows which versions carry the journey telemetry.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__range]))) / on() group_left() count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__range])))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, session_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__range])))",
+          "refId": "C",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_version) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" | event_name=\"paydock.payment.started\" | paydock_widget=~\"Standalone3DSWidget|PayPalWidget|CardDetailsWidget\" [$__range]))",
+          "refId": "D",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (service_version) (sum by (service_version, paydock_payment_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" | event_name=\"paydock.payment.step\" [$__range])))",
+          "refId": "E",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max by (service_version) (max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "F",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "service_version",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "service_version",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D",
+                "Value #E",
+                "Value #F"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "service_version",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "service_version": "SDK version",
+              "Value #A": "Users",
+              "Value #B": "Share",
+              "Value #C": "Sessions",
+              "Value #D": "Attempts",
+              "Value #E": "Attempts with steps",
+              "Value #F": "Last seen"
+            },
+            "indexByName": {
+              "service_version": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempts with steps"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 14,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 6
+      }
+    },
+    {
+      "type": "table",
+      "title": "Client SDK loaded by the 3DS page",
+      "description": "The Client SDK version the 3DS page loaded, and how often.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (paydock_client_sdk_version) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_step_name=\"client_sdk_loaded\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (paydock_client_sdk_version) (sum by (paydock_client_sdk_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_step_name=\"client_sdk_loaded\" [$__range])))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "paydock_client_sdk_version",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "paydock_client_sdk_version",
+                "Value #A",
+                "Value #B"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "paydock_client_sdk_version": "Client SDK",
+              "Value #A": "Page loads",
+              "Value #B": "Users"
+            },
+            "indexByName": {
+              "paydock_client_sdk_version": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 15,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 4
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Users per day",
+      "description": "Distinct users seen in each 24 hours, by platform. Each bar covers the 24 hours up to its time (UTC).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"android\" [$__interval])))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "Android"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_sdk_platform=\"ios\" [$__interval])))",
+          "refId": "B",
+          "queryType": "range",
+          "legendFormat": "iOS"
+        }
+      ],
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "normal"
+            },
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Android"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0aac23"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "iOS"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 16,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "OS versions",
+      "description": "Users per OS version.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (paydock_sdk_platform, os_version) (sum by (paydock_sdk_platform, os_version, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "paydock_sdk_platform",
+                "os_version",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "paydock_sdk_platform": "Platform",
+              "os_version": "OS version",
+              "Value #A": "Users"
+            },
+            "indexByName": {
+              "paydock_sdk_platform": 0,
+              "os_version": 1,
+              "Value #A": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "OS version"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 17,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 8,
+        "h": 12
+      }
+    },
+    {
+      "type": "table",
+      "title": "Devices",
+      "description": "Users per device model, most users first.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (device_manufacturer, device_model_identifier) (sum by (device_manufacturer, device_model_identifier, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "device_manufacturer",
+                "device_model_identifier",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "device_manufacturer": "Maker",
+              "device_model_identifier": "Model",
+              "Value #A": "Users"
+            },
+            "indexByName": {
+              "device_manufacturer": 0,
+              "device_model_identifier": 1,
+              "Value #A": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 18,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 45,
+        "w": 9,
+        "h": 12
+      }
+    },
+    {
+      "type": "table",
+      "title": "Connection",
+      "description": "The connection when each record was made. A share of records, not of users.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (network_connection_type) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (network_connection_type) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])) / on() group_left() sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "network_connection_type",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "network_connection_type",
+                "Value #A",
+                "Value #B"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "network_connection_type": "Connection",
+              "Value #A": "Records",
+              "Value #B": "Share"
+            },
+            "indexByName": {
+              "network_connection_type": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Records"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Connection"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "wifi": {
+                        "text": "Wi-Fi",
+                        "index": 0
+                      },
+                      "cell": {
+                        "text": "Mobile data",
+                        "index": 1
+                      },
+                      "none": {
+                        "text": "No connection",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 19,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 45,
+        "w": 7,
+        "h": 12
+      }
+    },
+    {
+      "type": "table",
+      "title": "What they use",
+      "description": "One row per widget: how many users opened it, how often, and how many payment attempts it started. A widget counts as opened once per session. Only some widgets report payment attempts.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count by (paydock_widget) (sum by (paydock_widget, app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.widget.opened\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (paydock_widget) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.widget.opened\" [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (paydock_widget) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.payment.started\" [$__range]))",
+          "refId": "C",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "paydock_widget",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "paydock_widget",
+                "Value #A",
+                "Value #B",
+                "Value #C"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "paydock_widget": "Widget",
+              "Value #A": "Users who opened it",
+              "Value #B": "Opens",
+              "Value #C": "Payment attempts started"
+            },
+            "indexByName": {
+              "paydock_widget": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Users who opened it"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 20,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 24,
+        "h": 12
+      }
+    },
+    {
+      "type": "row",
+      "title": "Telemetry health",
+      "collapsed": false,
+      "panels": [],
+      "id": 21,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Received",
+      "description": "Records received: every record that arrived in the range.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 22,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Dropped",
+      "description": "Dropped by the SDKs: records the SDKs report dropping on the device. The table below has the reasons.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.telemetry.dropped\" | unwrap paydock_dropped_count [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 23,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Sent late",
+      "description": "Records sent more than about an hour after they happened, for example a crash sent at the next launch.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | paydock_occurred_at!=\"\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 24,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Gaps",
+      "description": "Gaps in the numbering. Every record has a number within its session. A gap is a record that was made and did not arrive. A session cut by the start of the time range, or narrowed by a filter, also counts here.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(max by (session_id) (max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | label_format seq=`{{ regexReplaceAll \"^.*-\" .log_record_uid \"\" }}` | unwrap seq [$__range])) - sum by (session_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 25,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Duplicates",
+      "description": "Records received more than once.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (log_record_uid) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range])) > 1) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 26,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Busiest hour",
+      "description": "Busiest user in one hour: the most records one user made in a single hour. The SDK stops at 400 an hour and drops the rest.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max(sum by (app_installation_id) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [1h])))",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "1h",
+      "id": 27,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 70,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "table",
+      "title": "Dropped records, by reason",
+      "description": "rate_limit: over 400 records in one hour on one device. store_full: the offline store passed 100 records or 1 MB and the oldest were removed. too_old: held on the device for over 156 hours. rejected: the collector refused the batch.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (paydock_sdk_platform, service_version, paydock_dropped_reason) (sum_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" | event_name=\"paydock.telemetry.dropped\" | unwrap paydock_dropped_count [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "paydock_sdk_platform",
+                "service_version",
+                "paydock_dropped_reason",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "paydock_sdk_platform": "Platform",
+              "service_version": "SDK version",
+              "paydock_dropped_reason": "Reason",
+              "Value #A": "Records dropped"
+            },
+            "indexByName": {
+              "paydock_sdk_platform": 0,
+              "service_version": 1,
+              "paydock_dropped_reason": 2,
+              "Value #A": 3
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 28,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 14,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Records by type",
+      "description": "What the SDKs sent in the range.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (event_name) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_sdk_platform!=\"\" | paydock_sdk_platform=~\"${platform}\" | paydock_app_id=~\"${app}\" | paydock_app_id!~`${testapps}` | label_format sdk_key=`{{ .paydock_sdk_platform }}-{{ replace \".\" \"-\" .service_version }}` | sdk_key=~\"${sdk}\" | paydock_app_debuggable=~\"${build}\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "event_name",
+                "Value #A"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "event_name": "Record type",
+              "Value #A": "Records"
+            },
+            "indexByName": {
+              "event_name": 0,
+              "Value #A": 1
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Records"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6270"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Record type"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.payment.started": {
+                        "text": "Payment started",
+                        "index": 0
+                      },
+                      "paydock.payment.step": {
+                        "text": "Payment step",
+                        "index": 1
+                      },
+                      "paydock.payment.finished": {
+                        "text": "Payment finished",
+                        "index": 2
+                      },
+                      "paydock.widget.opened": {
+                        "text": "Widget opened",
+                        "index": 3
+                      },
+                      "paydock.error": {
+                        "text": "SDK error",
+                        "index": 4
+                      },
+                      "paydock.network.failure": {
+                        "text": "Failed API call",
+                        "index": 5
+                      },
+                      "paydock.crash": {
+                        "text": "Crash",
+                        "index": 6
+                      },
+                      "paydock.telemetry.dropped": {
+                        "text": "Dropped notice",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 29,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 73,
+        "w": 10,
+        "h": 10
+      }
+    }
+  ]
+}

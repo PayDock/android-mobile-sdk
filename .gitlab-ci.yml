@@ -78,12 +78,35 @@ stages:
   - github_release # Stage for creating a release in GitHub.
 
 # Include:
-# Includes an external template for security checks from another project.
-# This template is located in the 'paydock-rps/platform/gitlab-templates' project.
+# Includes external templates from the 'paydock-rps/platform/gitlab-templates' project: the DefectDojo security
+# checks, and the monitoring deploy jobs (see `deploy_monitoring_dev` below).
 include:
   - project: 'paydock-rps/platform/gitlab-templates'
     ref: main
     file: '/security/gitlab-defectdojo.yaml' # Includes security checks from the DefectDojo template.
+  - project: 'paydock-rps/platform/gitlab-templates'
+    ref: main
+    file: '/monitoring/deploy.yml' # Adds deploy_monitoring_dev and deploy_monitoring_prod.
+
+# deploy_monitoring_dev / deploy_monitoring_prod:
+# Come from the platform's monitoring template. They deploy the Grafana dashboards in monitoring/dashboards (the
+# mobile SDK telemetry dashboards, for both Android and iOS) and run only when a file under monitoring/ changes:
+# to the dev Grafana from any branch other than main, to the production Grafana from main.
+# The deploy script takes the service name from CI_PROJECT_TITLE and requires each dashboard title to start with
+# "<service name> / ". The dashboards cover both platforms, so the name is set to "Mobile SDK" here in place of this
+# project's own title.
+# They don't depend on the SDK jobs, so they start straight away, and as deploys they are not interruptible.
+deploy_monitoring_dev:
+  needs: []
+  interruptible: false
+  variables:
+    CI_PROJECT_TITLE: "Mobile SDK"
+
+deploy_monitoring_prod:
+  needs: []
+  interruptible: false
+  variables:
+    CI_PROJECT_TITLE: "Mobile SDK"
 
 # .setup_bundler:
 # This is a hidden job template that sets up the Ruby Bundler environment.

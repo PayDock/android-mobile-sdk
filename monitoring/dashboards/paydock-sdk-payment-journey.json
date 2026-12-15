@@ -1,0 +1,1698 @@
+{
+  "uid": "paydock-sdk-payment-journey",
+  "title": "Mobile SDK / Payment journey",
+  "description": "One payment attempt from start to end: its steps in order, and any errors recorded while it ran.",
+  "tags": [
+    "paydock",
+    "mobile-sdk",
+    "telemetry"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 42,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "links": [
+    {
+      "title": "Payments home",
+      "type": "link",
+      "url": "/d/paydock-sdk-payments-home",
+      "icon": "credit-card",
+      "keepTime": false,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "payment",
+        "label": "Payment ID",
+        "query": "-",
+        "description": "Set by the link from the payments home.",
+        "hide": 2,
+        "current": {
+          "text": "-",
+          "value": "-"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ]
+      },
+      {
+        "type": "textbox",
+        "name": "session",
+        "label": "Session ID",
+        "query": "-",
+        "description": "Set by the link from the payments home.",
+        "hide": 2,
+        "current": {
+          "text": "-",
+          "value": "-"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "**One payment attempt.** Open it from **Payment attempts** on the payments home: the link sets the attempt and the time range. The time range is the attempt's own window, so leave it as it is."
+      },
+      "transparent": true,
+      "id": 1,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Outcome",
+      "description": "How the attempt ended. No end: it started and never reported an end.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=~\"paydock.payment.(started|finished)\" | label_format oc=`{{ if eq .event_name \"paydock.payment.finished\" }}{{ if eq .paydock_payment_outcome \"success\" }}1{{ else if eq .paydock_payment_outcome \"declined\" }}2{{ else if eq .paydock_payment_outcome \"cancelled\" }}3{{ else if eq .paydock_payment_outcome \"unconfirmed\" }}5{{ else }}4{{ end }}{{ else }}0{{ end }}` | unwrap oc [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "not found",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "color": "#f2cc0c",
+                  "index": 0,
+                  "text": "No end"
+                },
+                "1": {
+                  "color": "#00b39b",
+                  "index": 1,
+                  "text": "Success"
+                },
+                "2": {
+                  "color": "#d88a12",
+                  "index": 2,
+                  "text": "Declined"
+                },
+                "3": {
+                  "color": "#8b919a",
+                  "index": 3,
+                  "text": "Cancelled"
+                },
+                "4": {
+                  "color": "#e5484d",
+                  "index": 4,
+                  "text": "Error"
+                },
+                "5": {
+                  "color": "#e8a0c8",
+                  "index": 5,
+                  "text": "Unconfirmed"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 2,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Started",
+      "description": "When the attempt started.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "min(min_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=\"paydock.payment.started\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "time:D MMM YYYY, HH:mm:ss",
+          "decimals": 0,
+          "noValue": "\u2014",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 22
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 3,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 2,
+        "w": 5,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Duration",
+      "description": "Start to end. Empty when the attempt has no end.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=\"paydock.payment.finished\" | unwrap paydock_payment_duration_ms [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "noValue": "\u2014",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 4,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Last step",
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "description": "The newest step this attempt recorded. For an attempt with no end, this is where it stopped.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=\"paydock.payment.step\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "no steps recorded"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "text": {
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "firstNotNull"
+          ],
+          "fields": "/^paydock_step_name$/",
+          "values": false
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 12,
+        "y": 2,
+        "w": 5,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Steps",
+      "description": "Steps recorded for this attempt. 0: the widget or the SDK version sends no steps.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=\"paydock.payment.step\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 6,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Errors recorded",
+      "description": "SDK errors, failed API calls and crashes in this attempt's window. Details are at the bottom.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=~\"paydock.error|paydock.network.failure|paydock.crash\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#e5484d",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 7,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 2,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "table",
+      "title": "",
+      "description": "Facts from this attempt's records. Client SDK is the version the 3DS page loaded; other widgets have none.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=~\"paydock.payment.(started|finished|step)\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "paydock_payment_id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "paydock_sdk_platform": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "service_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "os_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "device_model_identifier": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_widget": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_error_code": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_charge_status": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_3ds_flow": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_3ds_charge_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "session_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "app_installation_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_client_sdk_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_app_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_app_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "network_connection_type": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "paydock_payment_id": true
+            },
+            "renameByName": {
+              "paydock_sdk_platform (lastNotNull)": "Platform",
+              "service_version (lastNotNull)": "SDK",
+              "os_version (lastNotNull)": "OS",
+              "device_model_identifier (lastNotNull)": "Device",
+              "paydock_widget (lastNotNull)": "Widget",
+              "paydock_error_code (lastNotNull)": "Error code",
+              "paydock_charge_status (lastNotNull)": "Charge status",
+              "paydock_3ds_flow (lastNotNull)": "3DS flow",
+              "paydock_3ds_charge_id (lastNotNull)": "3DS charge ID",
+              "session_id (lastNotNull)": "Session ID",
+              "app_installation_id (lastNotNull)": "User",
+              "paydock_client_sdk_version (lastNotNull)": "Client SDK",
+              "paydock_app_id (lastNotNull)": "Merchant app",
+              "paydock_app_version (lastNotNull)": "App version",
+              "network_connection_type (lastNotNull)": "Connection"
+            },
+            "indexByName": {
+              "paydock_sdk_platform (lastNotNull)": 0,
+              "service_version (lastNotNull)": 1,
+              "os_version (lastNotNull)": 2,
+              "device_model_identifier (lastNotNull)": 3,
+              "paydock_widget (lastNotNull)": 4,
+              "paydock_error_code (lastNotNull)": 5,
+              "paydock_charge_status (lastNotNull)": 6,
+              "paydock_3ds_flow (lastNotNull)": 7,
+              "paydock_3ds_charge_id (lastNotNull)": 8,
+              "session_id (lastNotNull)": 9,
+              "app_installation_id (lastNotNull)": 10,
+              "paydock_client_sdk_version (lastNotNull)": 11,
+              "paydock_app_id (lastNotNull)": 12,
+              "paydock_app_version (lastNotNull)": 13,
+              "network_connection_type (lastNotNull)": 14
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Investigate this session",
+                    "url": "/d/paydock-sdk-find-session?var-id=${__data.fields[\"Session ID\"]}&var-user=${__data.fields[\"User\"]}&from=now-30d&to=now"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "table",
+      "title": "How far this attempt got",
+      "description": "The stages this widget goes through, in order, and which ones this attempt reached. 3DS: the three challenge stages are skipped when the bank needs no challenge (frictionless), and the last two when it chooses decoupled. PayPal: an attempt the shopper cancels stops at Approval screen opened. Card details: one request, then the result. Google Pay, Apple Pay and MPGS 3DS send no steps, so only Result reported is shown.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum by (stage) (count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=~\"paydock.payment.(finished|step)\" | label_format stage=`{{ if eq .paydock_widget \"Standalone3DSWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}7 \u00b7 Result reported{{ else if eq .paydock_step_name \"page_load_started\" }}1 \u00b7 3DS page opened{{ else if eq .paydock_step_name \"client_sdk_loaded\" }}2 \u00b7 Client SDK loaded{{ else if eq .paydock_step_name \"load_called\" }}3 \u00b7 3DS check started{{ else if eq .paydock_step_name \"challenge_started\" }}4 \u00b7 Bank asked for a challenge (not when frictionless){{ else if eq .paydock_step_name \"decoupled_started\" }}4 \u00b7 Bank asked for a challenge (not when frictionless){{ else if eq .paydock_step_name \"challenge_loaded\" }}5 \u00b7 Challenge shown (not when frictionless or decoupled){{ else if eq .paydock_step_name \"challenge_completed\" }}6 \u00b7 Challenge completed (not when frictionless or decoupled){{ end }}{{ else if eq .paydock_widget \"PayPalWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}6 \u00b7 Result reported{{ else if eq .paydock_step_name \"wallet_token_received\" }}1 \u00b7 Wallet token received{{ else if eq .paydock_step_name \"order_created\" }}2 \u00b7 PayPal order created{{ else if eq .paydock_step_name \"approval_started\" }}3 \u00b7 Approval screen opened{{ else if eq .paydock_step_name \"approval_finished\" }}4 \u00b7 Shopper approved{{ else if eq .paydock_step_name \"capture_started\" }}5 \u00b7 Capture requested{{ end }}{{ else if eq .paydock_widget \"CardDetailsWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}2 \u00b7 Result reported{{ else if eq .paydock_step_name \"token_request_started\" }}1 \u00b7 Card details sent{{ end }}{{ else }}{{ if eq .event_name \"paydock.payment.finished\" }}1 \u00b7 Result reported{{ end }}{{ end }}`, at=`{{ if .paydock_step_elapsed_ms }}{{ .paydock_step_elapsed_ms }}{{ else }}{{ .paydock_payment_duration_ms }}{{ end }}` | stage!=\"\" [$__range])) or ((label_replace(vector(0), \"stage\", \"1 \u00b7 3DS page opened\", \"\", \"\") or label_replace(vector(0), \"stage\", \"2 \u00b7 Client SDK loaded\", \"\", \"\") or label_replace(vector(0), \"stage\", \"3 \u00b7 3DS check started\", \"\", \"\") or label_replace(vector(0), \"stage\", \"4 \u00b7 Bank asked for a challenge (not when frictionless)\", \"\", \"\") or label_replace(vector(0), \"stage\", \"5 \u00b7 Challenge shown (not when frictionless or decoupled)\", \"\", \"\") or label_replace(vector(0), \"stage\", \"6 \u00b7 Challenge completed (not when frictionless or decoupled)\", \"\", \"\") or label_replace(vector(0), \"stage\", \"7 \u00b7 Result reported\", \"\", \"\")) and on() (sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | paydock_widget=`Standalone3DSWidget` [$__range])) > 0)) or ((label_replace(vector(0), \"stage\", \"1 \u00b7 Wallet token received\", \"\", \"\") or label_replace(vector(0), \"stage\", \"2 \u00b7 PayPal order created\", \"\", \"\") or label_replace(vector(0), \"stage\", \"3 \u00b7 Approval screen opened\", \"\", \"\") or label_replace(vector(0), \"stage\", \"4 \u00b7 Shopper approved\", \"\", \"\") or label_replace(vector(0), \"stage\", \"5 \u00b7 Capture requested\", \"\", \"\") or label_replace(vector(0), \"stage\", \"6 \u00b7 Result reported\", \"\", \"\")) and on() (sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | paydock_widget=`PayPalWidget` [$__range])) > 0)) or ((label_replace(vector(0), \"stage\", \"1 \u00b7 Card details sent\", \"\", \"\") or label_replace(vector(0), \"stage\", \"2 \u00b7 Result reported\", \"\", \"\")) and on() (sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | paydock_widget=`CardDetailsWidget` [$__range])) > 0)) or ((label_replace(vector(0), \"stage\", \"1 \u00b7 Result reported\", \"\", \"\")) and on() (sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | paydock_widget!~`Standalone3DSWidget|PayPalWidget|CardDetailsWidget` [$__range])) > 0))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "min by (stage) (min_over_time({service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=~\"paydock.payment.(finished|step)\" | label_format stage=`{{ if eq .paydock_widget \"Standalone3DSWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}7 \u00b7 Result reported{{ else if eq .paydock_step_name \"page_load_started\" }}1 \u00b7 3DS page opened{{ else if eq .paydock_step_name \"client_sdk_loaded\" }}2 \u00b7 Client SDK loaded{{ else if eq .paydock_step_name \"load_called\" }}3 \u00b7 3DS check started{{ else if eq .paydock_step_name \"challenge_started\" }}4 \u00b7 Bank asked for a challenge (not when frictionless){{ else if eq .paydock_step_name \"decoupled_started\" }}4 \u00b7 Bank asked for a challenge (not when frictionless){{ else if eq .paydock_step_name \"challenge_loaded\" }}5 \u00b7 Challenge shown (not when frictionless or decoupled){{ else if eq .paydock_step_name \"challenge_completed\" }}6 \u00b7 Challenge completed (not when frictionless or decoupled){{ end }}{{ else if eq .paydock_widget \"PayPalWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}6 \u00b7 Result reported{{ else if eq .paydock_step_name \"wallet_token_received\" }}1 \u00b7 Wallet token received{{ else if eq .paydock_step_name \"order_created\" }}2 \u00b7 PayPal order created{{ else if eq .paydock_step_name \"approval_started\" }}3 \u00b7 Approval screen opened{{ else if eq .paydock_step_name \"approval_finished\" }}4 \u00b7 Shopper approved{{ else if eq .paydock_step_name \"capture_started\" }}5 \u00b7 Capture requested{{ end }}{{ else if eq .paydock_widget \"CardDetailsWidget\" }}{{ if eq .event_name \"paydock.payment.finished\" }}2 \u00b7 Result reported{{ else if eq .paydock_step_name \"token_request_started\" }}1 \u00b7 Card details sent{{ end }}{{ else }}{{ if eq .event_name \"paydock.payment.finished\" }}1 \u00b7 Result reported{{ end }}{{ end }}`, at=`{{ if .paydock_step_elapsed_ms }}{{ .paydock_step_elapsed_ms }}{{ else }}{{ .paydock_payment_duration_ms }}{{ end }}` | stage!=\"\" | unwrap at [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "stage",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "stage",
+                "Value #A",
+                "Value #B"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "stage",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "stage": "Stage",
+              "Value #A": "Reached",
+              "Value #B": "First reached, since start"
+            },
+            "indexByName": {
+              "stage": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": false
+          },
+          "noValue": ""
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stage"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 540
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reached"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Not reached",
+                        "color": "#f2cc0c",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": null,
+                      "result": {
+                        "text": "Reached",
+                        "color": "text",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First reached, since start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 9,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Journey, step by step",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | paydock_payment_id=\"${payment}\" | event_name=~\"paydock.payment.(started|finished|step)\" | label_format step=`{{ if eq .event_name \"paydock.payment.started\" }}attempt started{{ else if eq .event_name \"paydock.payment.finished\" }}attempt finished: {{ .paydock_payment_outcome }}{{ else }}{{ .paydock_step_name }}{{ end }}`, since_start=`{{ if .paydock_step_elapsed_ms }}{{ .paydock_step_elapsed_ms }}{{ else if .paydock_payment_duration_ms }}{{ .paydock_payment_duration_ms }}{{ else }}0{{ end }}`, meaning=`{{ if eq .event_name \"paydock.payment.started\" }}{{ if eq .paydock_widget \"Standalone3DSWidget\" }}The 3DS widget was opened.{{ else if eq .paydock_widget \"PayPalWidget\" }}The shopper tapped the PayPal button.{{ else if eq .paydock_widget \"CardDetailsWidget\" }}The shopper submitted valid card details.{{ else if eq .paydock_widget \"GooglePayWidget\" }}The shopper tapped the Google Pay button.{{ else if eq .paydock_widget \"ApplePayWidget\" }}The Apple Pay sheet was requested.{{ else if eq .paydock_widget \"MPGS3dsWidget\" }}The MPGS 3DS widget was opened.{{ else }}The attempt started.{{ end }}{{ else if eq .event_name \"paydock.payment.finished\" }}{{ if eq .paydock_widget \"Standalone3DSWidget\" }}{{ if eq .paydock_payment_outcome \"success\" }}3DS authentication succeeded.{{ else if eq .paydock_payment_outcome \"declined\" }}3DS ended in a reject. The auth_reject step says whether it was a bank decline.{{ else if eq .paydock_payment_outcome \"error\" }}The 3DS widget failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ else }}Ended: {{ .paydock_payment_outcome }}{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ end }}{{ else if eq .paydock_widget \"PayPalWidget\" }}{{ if eq .paydock_payment_outcome \"success\" }}{{ if eq .paydock_charge_status \"pending\" }}PayPal authorised the charge. It is not captured: the merchant captures it later.{{ else }}The PayPal charge was captured.{{ end }}{{ else if eq .paydock_payment_outcome \"unconfirmed\" }}The capture call was accepted, but the charge is not done: {{ if eq .paydock_charge_status \"inreview\" }}it is held for fraud review.{{ else if eq .paydock_charge_status \"wallet_initialized\" }}an earlier capture call for it is still in progress.{{ else }}its status is {{ .paydock_charge_status }}.{{ end }} The merchant received a success result.{{ else if eq .paydock_payment_outcome \"cancelled\" }}The shopper closed PayPal without approving{{ if eq .paydock_sdk_platform \"ios\" }}, or the app was not active when the approval screen should open{{ end }}.{{ else if eq .paydock_payment_outcome \"error\" }}PayPal failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}. A decline by PayPal is also recorded as an error.{{ else }}Ended: {{ .paydock_payment_outcome }}{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ end }}{{ else if eq .paydock_widget \"CardDetailsWidget\" }}{{ if eq .paydock_payment_outcome \"success\" }}The card was saved as a token. No payment is taken here.{{ else if eq .paydock_payment_outcome \"error\" }}Saving the card failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ else }}Ended: {{ .paydock_payment_outcome }}{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ end }}{{ else }}{{ if eq .paydock_payment_outcome \"success\" }}A payment token was created.{{ else if eq .paydock_payment_outcome \"cancelled\" }}The shopper closed the payment sheet or cancelled.{{ else }}Ended: {{ .paydock_payment_outcome }}{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ end }}{{ end }}{{ else }}{{ if eq .paydock_step_name \"page_load_started\" }}{{ if and .paydock_step_count (ne .paydock_step_count \"1\") }}The 3DS page was loaded again (load {{ .paydock_step_count }}). A challenge in progress is lost and the attempt usually ends in an error.{{ else }}The 3DS page started loading.{{ end }}{{ else if eq .paydock_step_name \"page_html_loaded\" }}The page's own script ran.{{ else if eq .paydock_step_name \"client_sdk_loaded\" }}The Client SDK script loaded{{ if .paydock_step_duration_ms }} in {{ .paydock_step_duration_ms }} ms{{ end }}{{ if .paydock_client_sdk_version }} (version {{ .paydock_client_sdk_version }}){{ end }}.{{ else if eq .paydock_step_name \"client_sdk_load_failed\" }}The Client SDK script failed to load{{ if .server_address }} from {{ .server_address }}{{ end }}. 3DS cannot run without it.{{ else if eq .paydock_step_name \"load_called\" }}The 3DS check was started.{{ else if eq .paydock_step_name \"load_failed\" }}A script error on the 3DS page{{ if .paydock_step_error_name }} ({{ .paydock_step_error_name }}){{ end }}. The widget fails next. Builds before that fix kept loading with no result.{{ else if eq .paydock_step_name \"page_finished\" }}The 3DS page finished loading.{{ else if eq .paydock_step_name \"auth_info\" }}The 3DS page reported authentication info. This is not a result.{{ else if eq .paydock_step_name \"challenge_started\" }}The bank asked for a challenge: the shopper has to confirm the payment.{{ else if eq .paydock_step_name \"challenge_loaded\" }}{{ if eq .paydock_step_reason \"timeout\" }}The challenge page did not report that it loaded, and the wait timed out.{{ else }}The challenge page was shown to the shopper.{{ end }}{{ else if eq .paydock_step_name \"challenge_completed\" }}The challenge was completed{{ if .paydock_step_source }} (learned by {{ .paydock_step_source }}){{ end }}. The result follows.{{ else if eq .paydock_step_name \"decoupled_started\" }}The bank chose decoupled authentication: the shopper confirms outside this screen, for example in their banking app. Leaving the app is expected here.{{ else if eq .paydock_step_name \"auth_success\" }}3DS authentication succeeded{{ if .paydock_3ds_status }} (status {{ .paydock_3ds_status }}){{ end }}.{{ else if eq .paydock_step_name \"auth_reject\" }}{{ if eq .paydock_3ds_status \"rejected\" }}The bank rejected the authentication: a real decline.{{ else if .paydock_3ds_status }}3DS ended without success (status {{ .paydock_3ds_status }}). It is recorded as declined, but it is a timeout or an unfinished result, not a bank decline.{{ else }}3DS was rejected and no status was recorded. Builds before the reject-status fix send none for a bank decline; newer builds send none for a timeout or an unfinished result.{{ end }}{{ else if eq .paydock_step_name \"charge_error\" }}The 3DS check failed with an error. An error_detail step has the code and message when the page gave one.{{ else if eq .paydock_step_name \"error_detail\" }}Error from the 3DS page.{{ if .paydock_3ds_error_code }} Code {{ .paydock_3ds_error_code }}.{{ end }}{{ if .paydock_3ds_error_process_code }} Process code {{ .paydock_3ds_error_process_code }}.{{ end }}{{ if .paydock_3ds_error_message }} Message: {{ .paydock_3ds_error_message }}{{ end }}{{ else if eq .paydock_step_name \"widget_failed\" }}{{ if eq .paydock_widget \"Standalone3DSWidget\" }}The 3DS widget failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}{{ if .server_address }}, host {{ .server_address }}{{ end }}{{ if .error_type }}, {{ .error_type }}{{ end }}{{ if .http_response_status_code }}, HTTP {{ .http_response_status_code }}{{ end }}.{{ if eq .paydock_app_in_background \"true\" }} The app was in the background.{{ end }}{{ if eq .paydock_webview_did_crash \"true\" }} The web view crashed.{{ end }}{{ else if eq .paydock_widget \"PayPalWidget\" }}PayPal failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}{{ if .paydock_api_status }}, API status {{ .paydock_api_status }}{{ end }}{{ if .paydock_api_error_code }}, API error code {{ .paydock_api_error_code }}{{ end }}. A decline by PayPal is recorded this way too.{{ else if eq .paydock_widget \"CardDetailsWidget\" }}Saving the card failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}{{ if .paydock_api_status }}, API status {{ .paydock_api_status }}{{ end }}{{ if .paydock_api_error_code }}, API error code {{ .paydock_api_error_code }}{{ end }}.{{ if .paydock_api_status }}{{ else }} No API response was recorded.{{ end }}{{ else }}The widget failed{{ if .paydock_error_code }} with {{ .paydock_error_code }}{{ end }}.{{ end }}{{ else if eq .paydock_step_name \"resource_load_failed\" }}A file the page needs failed to load{{ if .server_address }} from {{ .server_address }}{{ end }}{{ if .http_response_status_code }}, HTTP {{ .http_response_status_code }}{{ end }}{{ if .error_type }}, {{ .error_type }}{{ end }}.{{ if eq .http_response_status_code \"404\" }} On Android, two 404s per attempt are the page's own favicon links and are harmless.{{ end }}{{ else if eq .paydock_step_name \"app_backgrounded\" }}{{ if eq .paydock_widget \"PayPalWidget\" }}The app left the foreground. During PayPal approval this can be the approval screen itself, not the shopper leaving.{{ else }}The shopper left the app.{{ end }}{{ else if eq .paydock_step_name \"app_foregrounded\" }}The app came back to the foreground{{ if .paydock_step_duration_ms }} after {{ .paydock_step_duration_ms }} ms away{{ end }}.{{ else if eq .paydock_step_name \"widget_removed\" }}{{ if eq .paydock_sdk_platform \"android\" }}The widget left the screen: closed, or redrawn after a rotation. Android sends this after a result too.{{ else }}The 3DS screen was closed while the attempt was still open.{{ end }}{{ else if eq .paydock_step_name \"wallet_token_received\" }}The merchant's app supplied the wallet token.{{ else if eq .paydock_step_name \"order_created\" }}The PayPal order was created.{{ else if eq .paydock_step_name \"approval_skipped\" }}The approval screen was not opened because the app was not active. The attempt ends as cancelled.{{ else if eq .paydock_step_name \"approval_started\" }}The PayPal approval screen was asked to open{{ if and .paydock_step_count (ne .paydock_step_count \"1\") }} (launch {{ .paydock_step_count }}){{ end }}.{{ else if eq .paydock_step_name \"approval_finished\" }}The shopper approved the payment in PayPal.{{ else if eq .paydock_step_name \"approval_failed\" }}PayPal returned a failure that is not a shopper cancel{{ if .paydock_step_reason }}: {{ .paydock_step_reason }}{{ end }}{{ if .paydock_paypal_error_code }}, PayPal code {{ .paydock_paypal_error_code }}{{ end }}{{ if .paydock_paypal_error_domain }}, domain {{ .paydock_paypal_error_domain }}{{ end }}.{{ else if eq .paydock_step_name \"capture_started\" }}The SDK asked the Paydock API to capture the charge.{{ else if eq .paydock_step_name \"token_request_started\" }}The card details were sent to Paydock to create a token.{{ else }}No description for this step.{{ end }}{{ if and .paydock_step_terminal_index (ne .paydock_step_terminal_index \"1\") }} This is a second final result for the same attempt.{{ end }}{{ end }}`",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "description": "The attempt's start, every step and its end, oldest first. What happened explains each row for this widget. Click a step's time or name to open that record. Red: a failure, reject or error. Grey: an app or screen event (backgrounded, foregrounded, widget removed). Since start is the time from the start of the attempt. An attempt with no finished row never reported an end. Google Pay, Apple Pay and MPGS 3DS send no steps, only a start and an end.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "since_start",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "paydock_step_duration_ms",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "since_start",
+                "paydock_step_seq",
+                "step",
+                "meaning",
+                "paydock_3ds_status",
+                "paydock_error_code",
+                "error_type",
+                "paydock_step_error_name",
+                "paydock_step_reason",
+                "paydock_3ds_error_code",
+                "paydock_3ds_error_process_code",
+                "paydock_3ds_error_message",
+                "paydock_paypal_error_code",
+                "paydock_paypal_error_domain",
+                "http_response_status_code",
+                "paydock_api_status",
+                "paydock_api_error_code",
+                "server_address",
+                "paydock_step_source",
+                "paydock_step_duration_ms",
+                "paydock_step_count",
+                "paydock_app_in_background",
+                "paydock_webview_did_crash",
+                "paydock_step_terminal_index",
+                "paydock_client_sdk_version",
+                "log_record_uid"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Time": "Time",
+              "since_start": "Since start",
+              "paydock_step_seq": "No.",
+              "step": "Step",
+              "meaning": "What happened",
+              "paydock_3ds_status": "3DS status",
+              "paydock_error_code": "Error code",
+              "error_type": "Error type",
+              "paydock_step_error_name": "Error name",
+              "paydock_step_reason": "Reason",
+              "paydock_3ds_error_code": "3DS error code",
+              "paydock_3ds_error_process_code": "3DS process code",
+              "paydock_3ds_error_message": "3DS error message",
+              "paydock_paypal_error_code": "PayPal error code",
+              "paydock_paypal_error_domain": "PayPal error domain",
+              "http_response_status_code": "HTTP status",
+              "paydock_api_status": "API status",
+              "paydock_api_error_code": "API error code",
+              "server_address": "Host",
+              "paydock_step_source": "Source",
+              "paydock_step_duration_ms": "Step took",
+              "paydock_step_count": "Times",
+              "paydock_app_in_background": "App in background",
+              "paydock_webview_did_crash": "Web view crashed",
+              "paydock_step_terminal_index": "Final result no.",
+              "paydock_client_sdk_version": "Client SDK",
+              "log_record_uid": "Record ID"
+            },
+            "indexByName": {
+              "Time": 0,
+              "since_start": 1,
+              "paydock_step_seq": 2,
+              "step": 3,
+              "meaning": 4,
+              "paydock_3ds_status": 5,
+              "paydock_error_code": 6,
+              "error_type": 7,
+              "paydock_step_error_name": 8,
+              "paydock_step_reason": 9,
+              "paydock_3ds_error_code": 10,
+              "paydock_3ds_error_process_code": 11,
+              "paydock_3ds_error_message": 12,
+              "paydock_paypal_error_code": 13,
+              "paydock_paypal_error_domain": 14,
+              "http_response_status_code": 15,
+              "paydock_api_status": 16,
+              "paydock_api_error_code": 17,
+              "server_address": 18,
+              "paydock_step_source": 19,
+              "paydock_step_duration_ms": 20,
+              "paydock_step_count": 21,
+              "paydock_app_in_background": 22,
+              "paydock_webview_did_crash": 23,
+              "paydock_step_terminal_index": 24,
+              "paydock_client_sdk_version": 25,
+              "log_record_uid": 26
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true
+          },
+          "noValue": ""
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8b919a"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "No."
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What happened"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 440
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Step"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/fail|error|reject|declined/i",
+                      "result": {
+                        "color": "#e5484d",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^(app_|widget_removed)/i",
+                      "result": {
+                        "color": "#8b919a",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/cancelled/i",
+                      "result": {
+                        "color": "#8b919a",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/success/i",
+                      "result": {
+                        "color": "#00b39b",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Step took"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 10,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 18
+      }
+    },
+    {
+      "type": "table",
+      "title": "What went wrong: errors recorded during this attempt",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=~\"paydock.error|paydock.network.failure|paydock.crash\" | label_format exception=`{{ regexReplaceAll \"^.*[.$]\" .exception_type \"\" }}`",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "description": "SDK errors, failed API calls and crashes from the same session, from 1 second before the attempt's start to 5 seconds after its last record. Empty means none were recorded. For a decline or a 3DS reject, the reason is on the step above. Click a row to open that record.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "event_name",
+                "paydock_error_code",
+                "exception",
+                "http_request_method",
+                "url_template",
+                "http_response_status_code",
+                "paydock_api_error_code",
+                "paydock_api_error_summary_code",
+                "error_type",
+                "server_address",
+                "network_connection_type",
+                "paydock_occurrences",
+                "Line",
+                "log_record_uid"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Time": "Time",
+              "event_name": "Type",
+              "paydock_error_code": "Error code",
+              "exception": "Exception",
+              "http_request_method": "Method",
+              "url_template": "Endpoint",
+              "http_response_status_code": "HTTP status",
+              "paydock_api_error_code": "API error code",
+              "paydock_api_error_summary_code": "API summary code",
+              "error_type": "Error type",
+              "server_address": "Host",
+              "network_connection_type": "Connection",
+              "paydock_occurrences": "Times",
+              "Line": "Summary",
+              "log_record_uid": "Record ID"
+            },
+            "indexByName": {
+              "Time": 0,
+              "event_name": 1,
+              "paydock_error_code": 2,
+              "exception": 3,
+              "http_request_method": 4,
+              "url_template": 5,
+              "http_response_status_code": 6,
+              "paydock_api_error_code": 7,
+              "paydock_api_error_summary_code": 8,
+              "error_type": 9,
+              "server_address": 10,
+              "network_connection_type": 11,
+              "paydock_occurrences": 12,
+              "Line": 13,
+              "log_record_uid": 14
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.crash": {
+                        "color": "dark-red",
+                        "index": 0,
+                        "text": "crash"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.error": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "error"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.network.failure": {
+                        "color": "purple",
+                        "index": 2,
+                        "text": "network"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.payment.started": {
+                        "color": "blue",
+                        "index": 3,
+                        "text": "payment start"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.payment.finished": {
+                        "color": "dark-blue",
+                        "index": 4,
+                        "text": "payment end"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.widget.opened": {
+                        "color": "green",
+                        "index": 5,
+                        "text": "widget opened"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.telemetry.dropped": {
+                        "color": "gray",
+                        "index": 6,
+                        "text": "dropped notice"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Summary"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 11,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Full error records",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=~\"paydock.error|paydock.network.failure|paydock.crash\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "description": "The same records in full. Click a line to see every field, including the stack trace.",
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Ascending",
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": false
+      },
+      "id": 12,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 8
+      }
+    }
+  ]
+}

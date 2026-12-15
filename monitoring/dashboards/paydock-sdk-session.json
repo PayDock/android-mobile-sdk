@@ -1,0 +1,1786 @@
+{
+  "uid": "paydock-sdk-session",
+  "title": "Mobile SDK / Session",
+  "description": "One SDK session from start to end: its key details, its payment attempts, and every record it sent in order.",
+  "tags": [
+    "paydock",
+    "mobile-sdk",
+    "telemetry"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 42,
+  "refresh": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "links": [
+    {
+      "title": "Investigate this session",
+      "type": "link",
+      "url": "/d/paydock-sdk-find-session?var-id=${session}&var-user=${user}&from=now-30d&to=now",
+      "icon": "search",
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Payments home",
+      "type": "link",
+      "url": "/d/paydock-sdk-payments-home",
+      "icon": "credit-card",
+      "keepTime": false,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "session",
+        "label": "Session ID",
+        "query": "-",
+        "description": "A whole session ID.",
+        "hide": 0,
+        "current": {
+          "text": "-",
+          "value": "-"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ]
+      },
+      {
+        "type": "textbox",
+        "name": "user",
+        "label": "User",
+        "query": "-",
+        "description": "Set by the link that opened this screen.",
+        "hide": 2,
+        "current": {
+          "text": "-",
+          "value": "-"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "**One session: one run of the SDK inside the app.** Open it from **Investigate a session**, which sets the session and the time range."
+      },
+      "transparent": true,
+      "id": 1,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Session started",
+      "description": "The session's first record.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "min(min_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "time:D MMM YYYY, HH:mm:ss",
+          "decimals": 0,
+          "noValue": "\u2014",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 22
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 2,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 7,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Lasted",
+      "description": "From the session's first record to its last.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range])) - min(min_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | label_format ts=`{{ unixEpochMillis __timestamp__ }}` | unwrap ts [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "noValue": "\u2014",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 3,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 7,
+        "y": 2,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Attempts",
+      "description": "Payment attempts started in this session.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=\"paydock.payment.started\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 4,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Succeeded",
+      "description": "Attempts that ended in success.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=\"paydock.payment.finished\" | paydock_payment_outcome=\"success\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 5,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 2,
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Problems",
+      "description": "SDK errors, failed API calls and crashes recorded in this session.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=~\"paydock.crash|paydock.error|paydock.network.failure\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 6,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Records",
+      "description": "Everything this session sent.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" [$__range])) or vector(0)",
+          "refId": "A",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 28
+        },
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 7,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "type": "table",
+      "title": "",
+      "description": "Facts every record of this session carries.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "session_id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "app_installation_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_sdk_platform": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "service_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "os_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "device_manufacturer": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "device_model_identifier": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_app_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_app_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_app_debuggable": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "deployment_environment_name": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "network_connection_type": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "session_id": "Session ID",
+              "session_id (lastNotNull)": "Session ID",
+              "app_installation_id (lastNotNull)": "User",
+              "paydock_sdk_platform (lastNotNull)": "Platform",
+              "service_version (lastNotNull)": "SDK",
+              "os_version (lastNotNull)": "OS",
+              "device_manufacturer (lastNotNull)": "Maker",
+              "device_model_identifier (lastNotNull)": "Device",
+              "paydock_app_id (lastNotNull)": "Merchant app",
+              "paydock_app_version (lastNotNull)": "App version",
+              "paydock_app_debuggable (lastNotNull)": "Debug build",
+              "deployment_environment_name (lastNotNull)": "Environment",
+              "network_connection_type (lastNotNull)": "Connection"
+            },
+            "indexByName": {
+              "session_id": 0,
+              "app_installation_id (lastNotNull)": 1,
+              "paydock_sdk_platform (lastNotNull)": 2,
+              "service_version (lastNotNull)": 3,
+              "os_version (lastNotNull)": 4,
+              "device_manufacturer (lastNotNull)": 5,
+              "device_model_identifier (lastNotNull)": 6,
+              "paydock_app_id (lastNotNull)": 7,
+              "paydock_app_version (lastNotNull)": 8,
+              "paydock_app_debuggable (lastNotNull)": 9,
+              "deployment_environment_name (lastNotNull)": 10,
+              "network_connection_type (lastNotNull)": 11
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Investigate this user",
+                    "url": "/d/paydock-sdk-find-session?var-id=${session}&var-user=${__value.raw}&from=now-30d&to=now"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "table",
+      "title": "Payment attempts in this session",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\" | event_name=~\"paydock.payment.(started|finished|step)\" | label_format oc=`{{ if eq .event_name \"paydock.payment.finished\" }}{{ if eq .paydock_payment_outcome \"success\" }}1{{ else if eq .paydock_payment_outcome \"declined\" }}2{{ else if eq .paydock_payment_outcome \"cancelled\" }}3{{ else if eq .paydock_payment_outcome \"unconfirmed\" }}5{{ else }}4{{ end }}{{ else }}0{{ end }}`, is_step=`{{ if eq .event_name \"paydock.payment.step\" }}1{{ else }}0{{ end }}`, is_bg=`{{ if eq .paydock_step_name \"app_backgrounded\" }}1{{ else }}0{{ end }}`",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 5000
+        }
+      ],
+      "description": "One row per attempt in this session, newest first. Click a row to open that attempt's journey.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "oc",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "is_step",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "is_bg",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "paydock_payment_duration_ms",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "paydock_payment_id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "Time": {
+                "aggregations": [
+                  "min",
+                  "max"
+                ],
+                "operation": "aggregate"
+              },
+              "oc": {
+                "aggregations": [
+                  "max"
+                ],
+                "operation": "aggregate"
+              },
+              "is_step": {
+                "aggregations": [
+                  "sum"
+                ],
+                "operation": "aggregate"
+              },
+              "is_bg": {
+                "aggregations": [
+                  "sum"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_payment_duration_ms": {
+                "aggregations": [
+                  "max"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_error_code": {
+                "aggregations": [
+                  "firstNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_step_name": {
+                "aggregations": [
+                  "firstNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_3ds_status": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_sdk_platform": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_widget": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "service_version": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "paydock_3ds_charge_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "session_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "app_installation_id": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "Window start",
+            "mode": "binary",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time (min)"
+                }
+              },
+              "operator": "-",
+              "right": {
+                "fixed": "1000"
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "Window end",
+            "mode": "binary",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time (max)"
+                }
+              },
+              "operator": "+",
+              "right": {
+                "fixed": "5000"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time (min)",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Time (min)": "Started",
+              "paydock_sdk_platform (lastNotNull)": "Platform",
+              "paydock_widget (lastNotNull)": "Widget",
+              "oc (max)": "Outcome",
+              "paydock_error_code (firstNotNull)": "Error code",
+              "paydock_payment_duration_ms (max)": "Duration",
+              "is_step (sum)": "Steps",
+              "paydock_step_name (firstNotNull)": "Last step",
+              "paydock_3ds_status (lastNotNull)": "3DS status",
+              "is_bg (sum)": "Left app",
+              "service_version (lastNotNull)": "SDK",
+              "paydock_3ds_charge_id (lastNotNull)": "3DS charge ID",
+              "session_id (lastNotNull)": "Session ID",
+              "app_installation_id (lastNotNull)": "User",
+              "paydock_payment_id": "Payment ID",
+              "Window start": "Window start",
+              "Window end": "Window end"
+            },
+            "excludeByName": {
+              "Time (max)": true
+            },
+            "indexByName": {
+              "Time (min)": 0,
+              "paydock_sdk_platform (lastNotNull)": 1,
+              "paydock_widget (lastNotNull)": 2,
+              "oc (max)": 3,
+              "paydock_error_code (firstNotNull)": 4,
+              "paydock_payment_duration_ms (max)": 5,
+              "is_step (sum)": 6,
+              "paydock_step_name (firstNotNull)": 7,
+              "paydock_3ds_status (lastNotNull)": 8,
+              "is_bg (sum)": 9,
+              "service_version (lastNotNull)": 10,
+              "paydock_3ds_charge_id (lastNotNull)": 11,
+              "session_id (lastNotNull)": 12,
+              "app_installation_id (lastNotNull)": 13,
+              "paydock_payment_id": 14,
+              "Window start": 15,
+              "Window end": 16
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Open this attempt's journey",
+                    "url": "/d/paydock-sdk-payment-journey?var-payment=${__data.fields[\"Payment ID\"]}&var-session=${__data.fields[\"Session ID\"]}&from=${__data.fields[\"Window start\"]}&to=${__data.fields[\"Window end\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Platform"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "android": {
+                        "color": "#0aac23",
+                        "index": 0,
+                        "text": "Android"
+                      },
+                      "ios": {
+                        "color": "#338ced",
+                        "index": 1,
+                        "text": "iOS"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Widget"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Open this attempt's journey",
+                    "url": "/d/paydock-sdk-payment-journey?var-payment=${__data.fields[\"Payment ID\"]}&var-session=${__data.fields[\"Session ID\"]}&from=${__data.fields[\"Window start\"]}&to=${__data.fields[\"Window end\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outcome"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "color": "#f2cc0c",
+                        "index": 0,
+                        "text": "No end"
+                      },
+                      "1": {
+                        "color": "#00b39b",
+                        "index": 1,
+                        "text": "Success"
+                      },
+                      "2": {
+                        "color": "#d88a12",
+                        "index": 2,
+                        "text": "Declined"
+                      },
+                      "3": {
+                        "color": "#8b919a",
+                        "index": 3,
+                        "text": "Cancelled"
+                      },
+                      "4": {
+                        "color": "#e5484d",
+                        "index": 4,
+                        "text": "Error"
+                      },
+                      "5": {
+                        "color": "#e8a0c8",
+                        "index": 5,
+                        "text": "Unconfirmed"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Open this attempt's journey",
+                    "url": "/d/paydock-sdk-payment-journey?var-payment=${__data.fields[\"Payment ID\"]}&var-session=${__data.fields[\"Session ID\"]}&from=${__data.fields[\"Window start\"]}&to=${__data.fields[\"Window end\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Steps"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last step"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3DS status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Left app"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SDK"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3DS charge ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "oneClick": true,
+                    "targetBlank": false,
+                    "title": "Investigate this session",
+                    "url": "/d/paydock-sdk-find-session?var-id=${__data.fields[\"Session ID\"]}&var-user=${__data.fields[\"User\"]}&from=now-30d&to=now"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": true,
+                  "tooltip": true
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Payment ID"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": true,
+                  "tooltip": true
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Window start"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": true,
+                  "tooltip": true
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Window end"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": true,
+                  "tooltip": true
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 9,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "Every record in this session, in order",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 5000
+        }
+      ],
+      "description": "Oldest first: every record the SDK sent in this session. Click a record's time, type or text to open that record in full. Payment ID ties a start, its steps and its end together.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "auto",
+            "keepTime": false,
+            "replace": false,
+            "source": "labels"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "event_name",
+                "paydock_widget",
+                "paydock_step_name",
+                "paydock_payment_outcome",
+                "paydock_error_code",
+                "Line",
+                "url_template",
+                "http_response_status_code",
+                "error_type",
+                "paydock_3ds_charge_id",
+                "network_connection_type",
+                "paydock_payment_id",
+                "log_record_uid"
+              ]
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Time": "Time",
+              "event_name": "Record",
+              "paydock_widget": "Widget",
+              "paydock_step_name": "Step",
+              "paydock_payment_outcome": "Outcome",
+              "paydock_error_code": "Error code",
+              "Line": "What it says",
+              "url_template": "Endpoint",
+              "http_response_status_code": "HTTP status",
+              "error_type": "Error type",
+              "paydock_3ds_charge_id": "3DS charge ID",
+              "network_connection_type": "Connection",
+              "paydock_payment_id": "Payment ID",
+              "log_record_uid": "Record ID"
+            },
+            "indexByName": {
+              "Time": 0,
+              "event_name": 1,
+              "paydock_widget": 2,
+              "paydock_step_name": 3,
+              "paydock_payment_outcome": 4,
+              "paydock_error_code": 5,
+              "Line": 6,
+              "url_template": 7,
+              "http_response_status_code": 8,
+              "error_type": 9,
+              "paydock_3ds_charge_id": 10,
+              "network_connection_type": 11,
+              "paydock_payment_id": 12,
+              "log_record_uid": 13
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "inspect": true,
+            "filterable": true
+          },
+          "noValue": ""
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM, HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Record"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "paydock.widget.opened": {
+                        "text": "Widget opened",
+                        "color": "text",
+                        "index": 0
+                      },
+                      "paydock.payment.started": {
+                        "text": "Payment started",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "paydock.payment.step": {
+                        "text": "Payment step",
+                        "color": "#8a93a3",
+                        "index": 2
+                      },
+                      "paydock.payment.finished": {
+                        "text": "Payment finished",
+                        "color": "text",
+                        "index": 3
+                      },
+                      "paydock.error": {
+                        "text": "SDK error",
+                        "color": "#e5484d",
+                        "index": 4
+                      },
+                      "paydock.network.failure": {
+                        "text": "Failed API call",
+                        "color": "#e5484d",
+                        "index": 5
+                      },
+                      "paydock.crash": {
+                        "text": "Crash",
+                        "color": "#e5484d",
+                        "index": 6
+                      },
+                      "paydock.telemetry.dropped": {
+                        "text": "Dropped notice",
+                        "color": "#f2cc0c",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Widget"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Step"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outcome"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "color": "#00b39b",
+                        "index": 0,
+                        "text": "Success"
+                      },
+                      "declined": {
+                        "color": "#d88a12",
+                        "index": 1,
+                        "text": "Declined"
+                      },
+                      "cancelled": {
+                        "color": "#8b919a",
+                        "index": 2,
+                        "text": "Cancelled"
+                      },
+                      "error": {
+                        "color": "#e5484d",
+                        "index": 3,
+                        "text": "Error"
+                      },
+                      "unconfirmed": {
+                        "color": "#e8a0c8",
+                        "index": 4,
+                        "text": "Unconfirmed"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What it says"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 460
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this record",
+                    "url": "/d/paydock-sdk-record-detail?var-record=${__data.fields[\"Record ID\"]}&${__url_time_range}",
+                    "oneClick": true,
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "id": 10,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 20
+      }
+    },
+    {
+      "type": "logs",
+      "title": "The same records in full",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"paydock-mobile-sdk\"} | session_id=\"${session}\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 5000
+        }
+      ],
+      "description": "Click a line to see every field of that record, including the stack trace of an error or a crash.",
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Ascending",
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": false
+      },
+      "id": 11,
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 10
+      }
+    }
+  ]
+}
