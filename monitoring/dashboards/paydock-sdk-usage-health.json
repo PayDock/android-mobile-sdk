@@ -109,12 +109,17 @@
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
-        "query": "Android 5.8.1 : android-5-8-1,Android 5.8.0 : android-5-8-0,Android 5.7.2 : android-5-7-2,iOS 4.10.1 : ios-4-10-1,iOS 4.9.1 : ios-4-9-1",
+        "query": "Android 5.9.0 : android-5-9-0,Android 5.8.1 : android-5-8-1,Android 5.8.0 : android-5-8-0,Android 5.7.2 : android-5-7-2,iOS 4.10.1 : ios-4-10-1,iOS 4.9.1 : ios-4-9-1",
         "options": [
           {
             "selected": true,
             "text": "All",
             "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "Android 5.9.0",
+            "value": "android-5-9-0"
           },
           {
             "selected": false,

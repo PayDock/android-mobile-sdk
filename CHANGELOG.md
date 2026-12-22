@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [5.9.0] - 2026-12-22
 
 ### Changed
 - Payment attempt telemetry for `PayPalWidget` reads the charge status in the capture response. A finish with the
